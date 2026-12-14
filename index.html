@@ -1368,8 +1368,9 @@
 
   function spawnWave() {
     const m = maxMeters, d = diffAt(m);
-    // Random giant: rare, one at a time, from ~120 m on.
-    if (m > 120 && Math.random() < 0.1 + Math.min(1, d) * 0.1 && !world.enemies.some((e) => e.type === "giant" && !e.dead)) {
+    // Random giant from ~60 m on. One at a time at first, up to two after ~300 m.
+    const giants = world.enemies.filter((e) => e.type === "giant" && !e.dead).length;
+    if (m > 60 && Math.random() < 0.35 + Math.min(1, d) * 0.2 && giants < (d >= 0.5 ? 2 : 1)) {
       spawnAt("giant", camera + W + 20, -1);
       world.banner = { title: "GIANT INCOMING!", sub: "TOO TALL TO JUMP - SHOOT IT DOWN", t: 2.2, color: "#ff9a6a" };
       return;

@@ -41,7 +41,7 @@ lantern, muzzle flashes and campfires light the way.
 - **Runner**: fast and lunges at you.
 - **Spitter**: stops at range and lobs acid. You can shoot the globs out of the air.
 - **Buzzard**: circles overhead and dive-bombs.
-- **Giant**: rare, slow, takes 12 hits and is too tall to jump over. Shoot it down.
+- **Giant**: shows up from about 60 m in (two at once after 300 m). Slow, takes 12 hits and is too tall to jump over. Shoot it down.
 
 Touching an enemy, an acid glob or an explosion kills you, and so does falling
 into a chasm.
