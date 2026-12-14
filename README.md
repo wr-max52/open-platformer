@@ -7,12 +7,14 @@ The player is a pixel-art cowboy with a laser pistol who runs to the right throu
 an endless, progressively harder wasteland. The screen pans with the player (who
 stays on the left third of the screen, *à la* Super Mario Bros).
 
+**Play it:** https://wr-max52.github.io/open-platformer/
+
 ## Coins
 
 - Every run costs **100 coins** to start. New players begin with 200.
-- **+1 coin** per zombie killed (giants pay 5) and per gold nugget.
+- **+5 coins** per zombie killed (giants pay 25), and +1 per gold nugget.
 - **+1 coin every second** you stay alive, so surviving 100 seconds always earns
-  back the entry fee. Kills get you there sooner (usually around a minute).
+  back the entry fee. Kills get you there much sooner: 20 kills alone cover it.
 - Your wallet is saved in the browser (`localStorage`). If you drop below 100
   coins, the next run tops you back up so you're never locked out.
 

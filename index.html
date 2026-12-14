@@ -1278,7 +1278,7 @@
     { cloth: "#4a5a4a", clothSh: "#2c382c", shirt: "#3a4a5a", shirtSh: "#22303a" },
     { cloth: "#7a3a3a", clothSh: "#4a2222", shirt: "#5a5a6a", shirtSh: "#3a3a44" },
   ];
-  const ENEMY_COINS = { walker: 1, runner: 1, spitter: 1, buzzard: 1, giant: 5 };
+  const ENEMY_COINS = { walker: 5, runner: 5, spitter: 5, buzzard: 5, giant: 25 };
   const ENEMY_POINTS = { walker: 10, runner: 15, spitter: 20, buzzard: 20, giant: 60 };
   const CAUSES = {
     walker: "EATEN BY A WALKER", runner: "CAUGHT BY A RUNNER", spitter: "CLAWED BY A SPITTER",
@@ -2886,7 +2886,7 @@
     const blink = (frameId >> 5) & 1;
     if (broke) drawText("OUT OF COINS - FREE TOP-UP TO " + ENTRY_FEE, W / 2, 130, 1, "#ff9a6a", "center");
     if (blink) drawText((isTouch ? "TAP START" : "PRESS ANY KEY") + " - PAY " + ENTRY_FEE + " COINS TO RIDE", W / 2, 142, 1, PAL.hud, "center");
-    drawText("+1 COIN PER ZOMBIE  +1 COIN PER SECOND ALIVE", W / 2, 172, 1, PAL.hudDim, "center");
+    drawText("+5 COINS PER ZOMBIE  +1 COIN PER SECOND ALIVE", W / 2, 172, 1, PAL.hudDim, "center");
     if (!isTouch) drawText("ARROWS/WASD MOVE + JUMP   SPACE SHOOT   P PAUSE", W / 2, 184, 1, PAL.hudDim, "center");
     else drawText("D-PAD MOVE + JUMP   A JUMP   B SHOOT", W / 2, 184, 1, PAL.hudDim, "center");
   }
