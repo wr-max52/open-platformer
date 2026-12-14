@@ -2,146 +2,405 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#120d0a" />
 <title>Wasteland Runner</title>
 <style>
+  :root {
+    --shell: #c9c3b6;
+    --shell-dk: #a69f92;
+    --shell-hi: #ddd8cc;
+    --bezel: #55525e;
+    --ink: #2a2a6e;
+    --btn: #9a2252;
+    --btn-hi: #c2407a;
+    --btn-dk: #64102f;
+    --dpad: #26262b;
+    --dpad-hi: #3c3c44;
+  }
   html, body {
     margin: 0;
     padding: 0;
-    background: #1a1410;
+    background: #120d0a;
     height: 100%;
     overflow: hidden;
     font-family: "Courier New", monospace;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+    overscroll-behavior: none;
   }
-  #wrap {
-    position: absolute;
+  #app {
+    position: fixed;
     inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  #screen {
+    flex: 1 1 auto;
+    min-height: 0;
     display: flex;
     align-items: center;
     justify-content: center;
   }
+  #bezel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
   canvas {
+    display: block;
     image-rendering: pixelated;
     image-rendering: crisp-edges;
-    background: #2a2018;
-    box-shadow: 0 0 40px rgba(0,0,0,0.8);
-    max-width: 100%;
-    max-height: 100%;
+    background: #000;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
   }
+  #brand { display: none; }
+  #pad { display: none; }
+
+  /* ---------- Touch: portrait = handheld shell under the screen ---------- */
+  body.touch.portrait { background: var(--shell); }
+  body.touch.portrait #app {
+    background:
+      repeating-linear-gradient(90deg, rgba(0,0,0,0.025) 0 2px, transparent 2px 4px),
+      linear-gradient(var(--shell-hi), var(--shell) 30%, var(--shell-dk));
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  body.touch.portrait #screen { flex: 0 0 auto; padding: 18px 12px 6px; }
+  body.touch.portrait #bezel {
+    background: var(--bezel);
+    padding: 12px 12px 8px;
+    border-radius: 10px 10px 34px 10px;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.12), 0 2px 0 rgba(0,0,0,0.25);
+  }
+  body.touch.portrait canvas { box-shadow: inset 0 0 0 2px #000; }
+  body.touch.portrait #brand {
+    display: block;
+    margin-top: 6px;
+    font: italic bold 11px "Courier New", monospace;
+    letter-spacing: 1px;
+    color: #c8c6d4;
+  }
+  body.touch.portrait #brand b { color: #e05a8a; }
+  body.touch #pad { display: block; }
+  body.touch.portrait #pad {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 250px;
+    max-height: 420px;
+  }
+
+  #dpad, #ab, #sys { position: absolute; touch-action: none; }
+
+  /* D-pad cross */
+  #dpad { width: 132px; height: 132px; }
+  #dpad .arm {
+    position: absolute;
+    background: var(--dpad);
+    box-shadow: inset 0 3px 0 var(--dpad-hi), 0 3px 0 rgba(0,0,0,0.35);
+  }
+  #dpad .h { left: 0; top: 44px; width: 132px; height: 44px; border-radius: 6px; }
+  #dpad .v { left: 44px; top: 0; width: 44px; height: 132px; border-radius: 6px; }
+  #dpad .hub {
+    position: absolute; left: 52px; top: 52px; width: 28px; height: 28px; border-radius: 50%;
+    background: radial-gradient(circle at 50% 40%, #34343a, #1c1c20);
+  }
+  #dpad .tri { position: absolute; width: 0; height: 0; border: 7px solid transparent; opacity: 0.5; }
+  #dpad .tri.l { left: 8px; top: 59px; border-right-color: #888; border-left: 0; }
+  #dpad .tri.r { right: 8px; top: 59px; border-left-color: #888; border-right: 0; }
+  #dpad .tri.u { left: 59px; top: 8px; border-bottom-color: #888; border-top: 0; }
+  #dpad .tri.d { left: 59px; bottom: 8px; border-top-color: #888; border-bottom: 0; }
+  #dpad .glow { position: absolute; background: rgba(255,255,255,0.12); display: none; border-radius: 4px; }
+  #dpad.l .glow.l, #dpad.r .glow.r, #dpad.u .glow.u { display: block; }
+  #dpad .glow.l { left: 2px; top: 46px; width: 40px; height: 40px; }
+  #dpad .glow.r { right: 2px; top: 46px; width: 40px; height: 40px; }
+  #dpad .glow.u { left: 46px; top: 2px; width: 40px; height: 40px; }
+
+  /* A / B buttons, tilted like a classic handheld */
+  #ab { width: 170px; height: 120px; }
+  #ab .well {
+    position: absolute; left: 6px; top: 22px; width: 158px; height: 70px; border-radius: 36px;
+    background: rgba(0,0,0,0.08); transform: rotate(-25deg);
+  }
+  .btn {
+    position: absolute; width: 60px; height: 60px; border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, var(--btn-hi), var(--btn) 60%, var(--btn-dk));
+    box-shadow: 0 4px 0 var(--btn-dk), 0 6px 6px rgba(0,0,0,0.3);
+  }
+  .btn.on { transform: translateY(3px); box-shadow: 0 1px 0 var(--btn-dk), 0 2px 3px rgba(0,0,0,0.3); filter: brightness(0.9); }
+  #btnB { left: 14px; top: 46px; }
+  #btnA { left: 96px; top: 8px; }
+  .lbl {
+    position: absolute; font: bold 13px "Courier New", monospace; color: var(--ink); letter-spacing: 1px;
+    pointer-events: none;
+  }
+  #lblB { left: 24px; top: 112px; }
+  #lblA { left: 108px; top: 74px; }
+  .cap {
+    position: absolute; left: 0; right: 0; top: 19px; text-align: center;
+    font: bold 18px "Courier New", monospace; color: rgba(255,255,255,0.55); pointer-events: none;
+  }
+
+  /* START / SELECT pills */
+  #sys { width: 180px; height: 44px; display: flex; justify-content: space-between; }
+  .pill { position: relative; width: 84px; height: 44px; }
+  .pill i {
+    position: absolute; left: 20px; top: 6px; width: 44px; height: 12px; border-radius: 7px;
+    background: #6e6a74; transform: rotate(-25deg);
+    box-shadow: 0 2px 0 #3e3c44;
+  }
+  .pill.on i { transform: rotate(-25deg) translateY(2px); box-shadow: none; }
+  .pill span {
+    position: absolute; left: 0; right: 0; top: 26px; text-align: center;
+    font: bold 11px "Courier New", monospace; color: var(--ink); letter-spacing: 1px;
+  }
+
+  body.touch.portrait #dpad { left: 22px; top: calc(42% - 80px); }
+  body.touch.portrait #ab { right: 14px; top: calc(42% - 76px); }
+  body.touch.portrait #sys { left: 50%; margin-left: -90px; bottom: 22px; }
+
+  /* ---------- Touch: landscape = translucent emulator overlay ---------- */
+  body.touch.landscape #pad { position: fixed; inset: 0; pointer-events: none; }
+  body.touch.landscape #dpad, body.touch.landscape #ab, body.touch.landscape #sys {
+    pointer-events: auto; opacity: 0.55;
+  }
+  body.touch.landscape #dpad { left: calc(18px + env(safe-area-inset-left)); bottom: 18px; }
+  body.touch.landscape #ab { right: calc(10px + env(safe-area-inset-right)); bottom: 14px; }
+  body.touch.landscape #sys { left: 50%; margin-left: -90px; bottom: 4px; transform: scale(0.8); }
+  body.touch.landscape .lbl, body.touch.landscape .pill span { color: #f2d98a; text-shadow: 0 1px 0 #000; }
+  body.touch.landscape #ab .well { background: rgba(255,255,255,0.06); }
 </style>
 </head>
 <body>
-<div id="wrap">
-  <canvas id="game" width="480" height="270"></canvas>
+<div id="app">
+  <div id="screen">
+    <div id="bezel">
+      <canvas id="game" width="480" height="270"></canvas>
+      <div id="brand">WASTELAND <b>RUNNER</b></div>
+    </div>
+  </div>
+  <div id="pad">
+    <div id="dpad">
+      <div class="arm h"></div><div class="arm v"></div><div class="hub"></div>
+      <div class="tri l"></div><div class="tri r"></div><div class="tri u"></div><div class="tri d"></div>
+      <div class="glow l"></div><div class="glow r"></div><div class="glow u"></div>
+    </div>
+    <div id="ab">
+      <div class="well"></div>
+      <div class="btn" id="btnB" data-key=" "><div class="cap">B</div></div>
+      <div class="btn" id="btnA" data-key="arrowup"><div class="cap">A</div></div>
+      <div class="lbl" id="lblB">SHOOT</div>
+      <div class="lbl" id="lblA">JUMP</div>
+    </div>
+    <div id="sys">
+      <div class="pill" id="btnSelect" data-key="c"><i></i><span>SELECT</span></div>
+      <div class="pill" id="btnStart" data-key="enter"><i></i><span>START</span></div>
+    </div>
+  </div>
 </div>
 <script>
 (() => {
   "use strict";
 
-  // ---- Core setup ---------------------------------------------------------
+  // =========================================================================
+  // Core setup
+  // =========================================================================
   const canvas = document.getElementById("game");
-  const ctx = canvas.getContext("2d");
-  ctx.imageSmoothingEnabled = false;
-
-  const W = canvas.width;   // logical width  (480x270)
+  const screenCtx = canvas.getContext("2d");
+  let ctx = screenCtx;
+  const W = canvas.width;   // logical 480x270
   const H = canvas.height;
 
-  // Scale the canvas up for crisp pixels while keeping logical coords small.
+  function makeCanvas(w, h) {
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    const x = c.getContext("2d");
+    x.imageSmoothingEnabled = false;
+    return [c, x];
+  }
+  const [fgCv, fgCtx] = makeCanvas(W, H);      // foreground (gets night shading)
+  const [lightCv, lightCtx] = makeCanvas(W, H); // darkness mask with light holes
+  const [skyCv, skyCtx] = makeCanvas(W, H);     // cached banded sky
+  const [scanCv, scanCtx] = makeCanvas(W, H);   // CRT scanlines + vignette
+  screenCtx.imageSmoothingEnabled = false;
+
+  const isTouch = (window.matchMedia && matchMedia("(pointer: coarse)").matches) || ("ontouchstart" in window);
+  if (isTouch) document.body.classList.add("touch");
+
+  // Fit the canvas into whatever space is left (integer scale when big enough).
   function fitCanvas() {
-    const scale = Math.max(
-      Math.floor(window.innerWidth / W),
-      Math.floor(window.innerHeight / H)
-    );
-    const s = Math.max(1, scale);
-    canvas.style.width = W * s + "px";
-    canvas.style.height = H * s + "px";
+    const portrait = window.innerHeight > window.innerWidth;
+    document.body.classList.toggle("portrait", portrait);
+    document.body.classList.toggle("landscape", !portrait);
+    const scr = document.getElementById("screen");
+    let aw = scr.clientWidth, ah = scr.clientHeight;
+    if (isTouch && portrait) { aw = window.innerWidth - 48; ah = window.innerHeight * 0.5; } // shell padding + bezel
+    let s = Math.min(aw / W, ah / H);
+    if (s >= 2) s = Math.floor(s);
+    s = Math.max(0.4, s);
+    canvas.style.width = Math.floor(W * s) + "px";
+    canvas.style.height = Math.floor(H * s) + "px";
   }
   window.addEventListener("resize", fitCanvas);
+  window.addEventListener("orientationchange", () => setTimeout(fitCanvas, 120));
   fitCanvas();
 
-  // ---- Constants ----------------------------------------------------------
+  // =========================================================================
+  // Constants
+  // =========================================================================
+  const STEP = 1 / 60;           // fixed physics step
   const GRAVITY = 0.55;
   const MOVE_ACCEL = 0.55;
   const MAX_RUN = 2.2;
   const FRICTION = 0.78;
-  const JUMP_VEL = -8.6;       // high jump
+  const JUMP_VEL = -8.6;         // high jump (apex ~67px)
+  const JUMP_CUT = -3.2;         // release jump early for a short hop
   const AIR_CONTROL = 0.85;
-  const GROUND_Y = 210;        // top of the base ground
-  const PX_PER_METER = 8;      // 8 pixels = 1 meter
+  const COYOTE = 0.09;
+  const JUMP_BUFFER = 0.12;
+  const GROUND_Y = 210;
+  const PX_PER_METER = 8;
+  const PLAYER_X_RATIO = 1 / 3;
 
-  const PLAYER_X_RATIO = 1 / 3; // player stays on the left third of screen
+  const COL = 2;                 // terrain column width in px
+  const PIT = 100000;            // "no ground here"
+  const STEP_UP = 7;             // max ledge you can walk up without jumping
+  const MIN_G = 128, MAX_G = 238;
+  const BIOME_LEN = 2080;        // 260 m per zone
+  const FLAG_QUICK = 1;
+
+  // Coin economy
+  const ENTRY_FEE = 100;
+  const START_WALLET = 200;
+  const WALLET_KEY = "wastelandRunner.coins";
+  const COINS_PER_SECOND = 1;    // survival pay — 100 s alone repays the fee
 
   // Tight NES-style desert palette (limited, high-contrast)
   const PAL = {
-    skyTop:   "#1a2140",
-    skyMid:   "#c0463b",
-    skyLow:   "#f2a24b",
-    sun:      "#ffe15a",
-    sunHi:    "#fff4b0",
-    cloud:    "#f3e9d0",
-    cloudSh:  "#d8c7a8",
-    duneFar:  "#7a3f4d",
-    duneNear: "#a85a3c",
-    sand:     "#c8883f",
-    sandHi:   "#e6b366",
-    sandSh:   "#7d4e24",
-    brick:    "#6e3a3a",
-    brickSh:  "#452426",
-    brickWin: "#120a0a",
-    // --- Player detail colors ---
-    skin:     "#e0a870",
-    skinSh:   "#c2855a",
-    hat:      "#4a3018",
-    hatSh:    "#2c1a0c",
-    hatBand:  "#7a1a1a",
-    vest:     "#3a5a7a",
-    vestSh:   "#26384e",
-    shirt:    "#b8623a",
-    shirtSh:  "#7d4224",
-    pants:    "#3a3550",
-    pantsSh:  "#241f36",
-    boot:     "#241810",
-    bootHi:   "#3a2818",
-    gun:      "#3a3a44",
-    gunHi:    "#6a6a76",
-    gold:     "#d8b040",
-    // --- Zombie detail colors ---
-    zSkin:    "#5a6e48",
-    zSkinSh:  "#3d4d30",
-    zRibs:    "#6a5a44",
-    blood:    "#8a1818",
-    bloodDk:  "#5a1010",
-    grime:    "#1a1408",
-    bullet:   "#fff2a0",
-    hud:      "#f2d98a",
-    hudBg:    "rgba(8,6,18,0.7)",
-    scan:     "rgba(0,0,0,0.18)",
+    sun: "#ffe15a", sunHi: "#fff4b0",
+    brick: "#6e3a3a", brickSh: "#452426", brickWin: "#120a0a",
+    skin: "#e0a870", skinSh: "#c2855a",
+    hat: "#4a3018", hatSh: "#2c1a0c", hatBand: "#7a1a1a",
+    vest: "#3a5a7a", vestSh: "#26384e",
+    shirt: "#b8623a", shirtSh: "#7d4224",
+    pants: "#3a3550", pantsSh: "#241f36",
+    boot: "#241810", bootHi: "#3a2818",
+    gun: "#3a3a44", gunHi: "#6a6a76",
+    gold: "#d8b040", goldHi: "#ffe890", goldDk: "#8a6818",
+    zSkin: "#5a6e48", zSkinSh: "#3d4d30", zRibs: "#6a5a44",
+    blood: "#8a1818", bloodDk: "#5a1010", grime: "#1a1408",
+    bullet: "#fff2a0",
+    hud: "#f2d98a", hudDim: "#a89a6a", hudBg: "rgba(8,6,18,0.74)",
+    cactus: "#4f7d3a", cactusHi: "#7aa84e", cactusSh: "#2f5426",
+    bone: "#e8dcc0", boneSh: "#b0a084",
+    wood: "#7a5a3a", woodSh: "#4e3824", woodHi: "#9a7650",
+    rust: "#8a4a2a", rustDk: "#5a2c18",
+    metal: "#5a5e66", metalHi: "#8a8e96",
+    acid: "#8ae040", acidHi: "#d8ff80", acidDk: "#3a6a10",
+    fire1: "#fff4b0", fire2: "#ffd040", fire3: "#ff8020", fire4: "#c03010",
   };
 
-  // ---- Input --------------------------------------------------------------
-  const keys = {};
-  const pressed = {};
-  window.addEventListener("keydown", (e) => {
-    const k = e.key.toLowerCase();
-    if (["arrowup","arrowdown","arrowleft","arrowright"," ","w","a","s","d","r"].includes(k)) {
-      e.preventDefault();
-    }
-    if (!keys[k]) pressed[k] = true;
-    keys[k] = true;
-  });
-  window.addEventListener("keyup", (e) => {
-    keys[e.key.toLowerCase()] = false;
-  });
+  // Ground palettes + generation flavour per zone.
+  const BIOMES = [
+    {
+      name: "DUST FLATS",
+      ground: { crust: "#f4cf86", top: "#e6b366", base: "#c8883f", band1: "#b47838", band2: "#a06a32", deep: "#7d4e24", rockHi: "#f0c47c", pebDk: "#8a5a2a", pebLt: "#f0cc8a" },
+      strata: "depth", tuft: ["#b89a48", "#8a7034"],
+      feats: { dunes: 4, flat: 2, mesa: 1, pit: 1.2, ruins: 1.6, quick: 1.2, wreck: 1, stairs: 0.6, graves: 0.7, tower: 0.6 },
+      decor: { cactus: 3, tuft: 3, rock: 2, skull: 1, deadTree: 1, tire: 0.5, sign: 0.3, campfire: 0.25, bones: 0.6 },
+      styles: ["adobe", "saloon", "brick", "shack"], poles: true,
+    },
+    {
+      name: "RED CANYON",
+      ground: { crust: "#f29466", top: "#d0643e", base: "#a8482e", band1: "#8e3826", band2: "#bc5a3a", deep: "#5e2018", rockHi: "#ec8a5e", pebDk: "#6a2618", pebLt: "#e08860" },
+      strata: "abs", tuft: ["#a87a40", "#7a5428"],
+      feats: { mesa: 3, pit: 2.4, stairs: 2, ledges: 1.6, bridge: 1.6, dunes: 1, flat: 0.8, tower: 0.4 },
+      decor: { rock: 3, deadTree: 1.2, skull: 1, tuft: 1, cactus: 1, bones: 0.6, campfire: 0.2 },
+      styles: ["adobe", "shack"], poles: false,
+    },
+    {
+      name: "SALT FLATS",
+      ground: { crust: "#fffaf0", top: "#ece4d2", base: "#cdc0a4", band1: "#b4a68a", band2: "#dcd0b6", deep: "#82766a", rockHi: "#fffaf0", pebDk: "#9a8e78", pebLt: "#fffaf0" },
+      strata: "depth", tuft: ["#c8c0a0", "#9a9070"],
+      feats: { flat: 2.6, dunes: 1.2, pit: 1.4, wreck: 2, tower: 1.2, ruins: 1, quick: 0.8, graves: 0.8, bridge: 0.6 },
+      decor: { crystal: 3, skull: 2, bones: 2, rock: 1, sign: 0.6, tuft: 0.6, campfire: 0.2 },
+      styles: ["saloon", "shack", "brick"], poles: true,
+    },
+    {
+      name: "DEAD CITY",
+      ground: { crust: "#b4a698", top: "#948678", base: "#6a5e56", band1: "#564c46", band2: "#7a6c62", deep: "#342c28", rockHi: "#b0a090", pebDk: "#3e3430", pebLt: "#b0a090" },
+      strata: "depth", tuft: ["#6a7a3a", "#4a5a2a"],
+      feats: { ruins: 4, wreck: 2.2, pit: 1.4, stairs: 1, bridge: 1.2, tower: 0.8, graves: 0.6, flat: 0.6 },
+      decor: { rubble: 3, tire: 2, lamp: 1.2, sign: 1, tuft: 1, deadTree: 0.5, barrelRust: 1, campfire: 0.3 },
+      styles: ["concrete", "brick", "concrete", "shack"], poles: false,
+    },
+  ];
 
-  const LEFT  = () => keys["a"] || keys["arrowleft"];
-  const RIGHT = () => keys["d"] || keys["arrowright"];
-  const UP    = () => keys["w"] || keys["arrowup"];
-  const SHOOT = () => keys[" "] || keys["k"];
+  // Time-of-day keyframes (sky bands top -> horizon, parallax layers, light).
+  const TOD = [
+    { sky: ["#1a2140", "#3c2a58", "#c0463b", "#e8763f", "#f2a24b"], far: "#7a3f4d", mid: "#8e4a46", near: "#a85a3c", nearHi: "#c06a44", cloud: "#f3e9d0", cloudSh: "#d8a888", sunY: 112, sun: 1, moon: 0, stars: 0, shade: [90, 30, 40, 0.08] },   // sunset
+    { sky: ["#0c0d26", "#1e1840", "#3e2450", "#6a3458", "#a8485a"], far: "#3e2440", mid: "#4a2a44", near: "#5e3440", nearHi: "#704048", cloud: "#8a6a8a", cloudSh: "#5a4466", sunY: 160, sun: 0, moon: 0.6, stars: 0.5, shade: [40, 20, 70, 0.3] },  // dusk
+    { sky: ["#04050e", "#080c22", "#0e1430", "#161c40", "#222850"], far: "#141830", mid: "#181a34", near: "#20203a", nearHi: "#2a2a48", cloud: "#3a3e5e", cloudSh: "#262a44", sunY: 170, sun: 0, moon: 1, stars: 1, shade: [8, 10, 40, 0.44] },     // night
+    { sky: ["#1c2a5a", "#3e4a86", "#9a6a96", "#e8948a", "#ffd0a0"], far: "#6a5274", mid: "#7a5a6c", near: "#9a6a5a", nearHi: "#b07a64", cloud: "#ffe0d0", cloudSh: "#d0a0a8", sunY: 124, sun: 1, moon: 0.2, stars: 0.15, shade: [80, 40, 80, 0.1] }, // dawn
+    { sky: ["#2e5aa0", "#4a7cc0", "#78a2d4", "#a8c6dc", "#e6dcb8"], far: "#9a8090", mid: "#a8846e", near: "#c29262", nearHi: "#d4a46c", cloud: "#ffffff", cloudSh: "#c8d4e4", sunY: 36, sun: 1, moon: 0, stars: 0, shade: [0, 0, 0, 0] },        // day
+  ];
+  const TOD_PHASE_M = 160;
 
-  // ---- World / procedural terrain ----------------------------------------
-  // The world is built as a sequence of "chunks". Each chunk holds a height
-  // profile (ground height in pixels) and may contain a building to jump on.
-  const rng = mulberry32((Math.random() * 1e9) | 0);
+  // 3x5 pixel font
+  const FONT_SRC = {
+    A: [".#.", "#.#", "###", "#.#", "#.#"], B: ["##.", "#.#", "##.", "#.#", "##."], C: [".##", "#..", "#..", "#..", ".##"],
+    D: ["##.", "#.#", "#.#", "#.#", "##."], E: ["###", "#..", "##.", "#..", "###"], F: ["###", "#..", "##.", "#..", "#.."],
+    G: [".##", "#..", "#.#", "#.#", ".##"], H: ["#.#", "#.#", "###", "#.#", "#.#"], I: ["###", ".#.", ".#.", ".#.", "###"],
+    J: ["..#", "..#", "..#", "#.#", ".#."], K: ["#.#", "#.#", "##.", "#.#", "#.#"], L: ["#..", "#..", "#..", "#..", "###"],
+    M: ["#.#", "###", "###", "#.#", "#.#"], N: ["##.", "#.#", "#.#", "#.#", "#.#"], O: [".#.", "#.#", "#.#", "#.#", ".#."],
+    P: ["##.", "#.#", "##.", "#..", "#.."], Q: [".#.", "#.#", "#.#", "##.", ".##"], R: ["##.", "#.#", "##.", "#.#", "#.#"],
+    S: [".##", "#..", ".#.", "..#", "##."], T: ["###", ".#.", ".#.", ".#.", ".#."], U: ["#.#", "#.#", "#.#", "#.#", "###"],
+    V: ["#.#", "#.#", "#.#", "#.#", ".#."], W: ["#.#", "#.#", "###", "###", "#.#"], X: ["#.#", "#.#", ".#.", "#.#", "#.#"],
+    Y: ["#.#", "#.#", ".#.", ".#.", ".#."], Z: ["###", "..#", ".#.", "#..", "###"],
+    0: ["###", "#.#", "#.#", "#.#", "###"], 1: [".#.", "##.", ".#.", ".#.", "###"], 2: ["##.", "..#", ".#.", "#..", "###"],
+    3: ["##.", "..#", ".#.", "..#", "##."], 4: ["#.#", "#.#", "###", "..#", "..#"], 5: ["###", "#..", "##.", "..#", "##."],
+    6: [".##", "#..", "###", "#.#", "###"], 7: ["###", "..#", ".#.", ".#.", ".#."], 8: ["###", "#.#", "###", "#.#", "###"],
+    9: ["###", "#.#", "###", "..#", "##."],
+    ".": ["...", "...", "...", "...", ".#."], ":": ["...", ".#.", "...", ".#.", "..."], "!": [".#.", ".#.", ".#.", "...", ".#."],
+    "-": ["...", "...", "###", "...", "..."], "+": ["...", ".#.", "###", ".#.", "..."], "[": ["##.", "#..", "#..", "#..", "##."],
+    "]": [".##", "..#", "..#", "..#", ".##"], "'": [".#.", ".#.", "...", "...", "..."], "/": ["..#", "..#", ".#.", "#..", "#.."],
+    ">": ["#..", ".#.", "..#", ".#.", "#.."], "<": ["..#", ".#.", "#..", ".#.", "..#"], ",": ["...", "...", "...", ".#.", "#.."],
+    "?": ["##.", "..#", ".#.", "...", ".#."], " ": ["...", "...", "...", "...", "..."],
+  };
+  const FONT = {};
+  for (const ch in FONT_SRC) {
+    const cells = [];
+    FONT_SRC[ch].forEach((row, y) => { for (let x = 0; x < 3; x++) if (row[x] === "#") cells.push(x, y); });
+    FONT[ch] = cells;
+  }
+
+  // =========================================================================
+  // Utilities
+  // =========================================================================
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  function smooth(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+  function mod(n, m) { return ((n % m) + m) % m; }
+  function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
+    return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+  }
+  function hash1(n) {
+    n |= 0;
+    n = Math.imul(n ^ (n >>> 16), 0x7feb352d);
+    n = Math.imul(n ^ (n >>> 15), 0x846ca68b);
+    n ^= n >>> 16;
+    return (n >>> 0) / 4294967296;
+  }
+  function hash2(a, b) { return hash1(Math.imul(a | 0, 73856093) ^ Math.imul(b | 0, 19349663)); }
+  function vnoise(x, seed) {
+    const i = Math.floor(x), f = x - i;
+    return lerp(hash1(Math.imul(i, 1013) + seed), hash1(Math.imul(i + 1, 1013) + seed), smooth(f));
+  }
   function mulberry32(a) {
     return function () {
       a |= 0; a = (a + 0x6D2B79F5) | 0;
@@ -150,975 +409,2595 @@
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
+  function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  function mixArr(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
+  function rgb(a) { return "rgb(" + (a[0] | 0) + "," + (a[1] | 0) + "," + (a[2] | 0) + ")"; }
+  function mixHex(a, b, t) { return rgb(mixArr(hexToRgb(a), hexToRgb(b), t)); }
+  function fill(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
+  function pad(n, len) { n = "" + n; while (n.length < len) n = "0" + n; return n; }
+  const rand = (a, b) => a + Math.random() * (b - a);
 
-  let world;
+  let rng = mulberry32(1);
+  const rr = (a, b) => a + rng() * (b - a);
+  function pick(arr, r = rng) { return arr[Math.floor(r() * arr.length)]; }
+  function weighted(obj, r = rng) {
+    let total = 0;
+    for (const k in obj) total += obj[k];
+    let v = r() * total;
+    for (const k in obj) { v -= obj[k]; if (v <= 0) return k; }
+    return Object.keys(obj)[0];
+  }
+
+  // Precomputed palettes
+  const GPAL = BIOMES.map((b) => {
+    const g = b.ground;
+    return Object.assign({}, g, {
+      pit0: mixHex(g.deep, "#000000", 0.35),
+      pit1: mixHex(g.deep, "#000000", 0.65),
+      pit2: "#0a0606",
+      quick: mixHex(g.base, "#3a2a10", 0.4),
+      quickHi: mixHex(g.top, "#3a2a10", 0.2),
+      strataAbs: [g.base, g.band1, g.base, g.band2],
+      ledgeSh: mixHex(g.deep, "#000000", 0.2),
+    });
+  });
+  const TODC = TOD.map((k) => ({
+    sky: k.sky.map(hexToRgb), far: hexToRgb(k.far), mid: hexToRgb(k.mid), near: hexToRgb(k.near),
+    nearHi: hexToRgb(k.nearHi), cloud: hexToRgb(k.cloud), cloudSh: hexToRgb(k.cloudSh),
+    sunY: k.sunY, sun: k.sun, moon: k.moon, stars: k.stars, shade: k.shade,
+  }));
+
+  // =========================================================================
+  // Input (keyboard + touch pad)
+  // =========================================================================
+  const keys = {};
+  const pressed = {};
+  const GAME_KEYS = ["arrowup", "arrowdown", "arrowleft", "arrowright", " ", "w", "a", "s", "d", "r", "p", "k", "enter", "escape", "c"];
+  function press(k) { if (!keys[k]) pressed[k] = true; keys[k] = true; }
+  function release(k) { keys[k] = false; }
+  window.addEventListener("keydown", (e) => {
+    const k = e.key.toLowerCase();
+    if (GAME_KEYS.includes(k)) e.preventDefault();
+    press(k);
+  });
+  window.addEventListener("keyup", (e) => release(e.key.toLowerCase()));
+  window.addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
+
+  const LEFT = () => keys["a"] || keys["arrowleft"];
+  const RIGHT = () => keys["d"] || keys["arrowright"];
+  const UP = () => keys["w"] || keys["arrowup"];
+  const SHOOT = () => keys[" "] || keys["k"];
+
+  function buzz() { if (navigator.vibrate) { try { navigator.vibrate(8); } catch (e) { /* ignore */ } } }
+
+  // Touch buttons (A, B, START, SELECT)
+  document.querySelectorAll("[data-key]").forEach((el) => {
+    const k = el.getAttribute("data-key");
+    const ptrs = new Set();
+    const up = (e) => {
+      ptrs.delete(e.pointerId);
+      if (ptrs.size === 0) { release(k); el.classList.remove("on"); }
+    };
+    el.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      ptrs.add(e.pointerId);
+      press(k); el.classList.add("on"); buzz();
+    });
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  });
+
+  // D-pad: slide your thumb around; left / right / up(jump), diagonals work.
+  (() => {
+    const pad = document.getElementById("dpad");
+    const ptrDirs = new Map();
+    const DIR_KEYS = { l: "arrowleft", r: "arrowright", u: "arrowup" };
+    function applyAll() {
+      const active = new Set();
+      for (const dirs of ptrDirs.values()) for (const d of dirs) active.add(d);
+      for (const d in DIR_KEYS) {
+        const on = active.has(d);
+        if (on && !keys[DIR_KEYS[d]]) { press(DIR_KEYS[d]); buzz(); }
+        if (!on && pad.classList.contains(d)) release(DIR_KEYS[d]);
+        pad.classList.toggle(d, on);
+      }
+    }
+    function dirsFor(e) {
+      const r = pad.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      const out = [];
+      if (dx < -14) out.push("l");
+      if (dx > 14) out.push("r");
+      if (dy < -18 && Math.abs(dx) < Math.abs(dy) * 1.6) out.push("u");
+      return out;
+    }
+    pad.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      try { pad.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      ptrDirs.set(e.pointerId, dirsFor(e)); applyAll();
+    });
+    pad.addEventListener("pointermove", (e) => {
+      if (!ptrDirs.has(e.pointerId)) return;
+      ptrDirs.set(e.pointerId, dirsFor(e)); applyAll();
+    });
+    const end = (e) => { ptrDirs.delete(e.pointerId); applyAll(); };
+    pad.addEventListener("pointerup", end);
+    pad.addEventListener("pointercancel", end);
+  })();
+
+  // Tapping the screen on the title / death screen acts like START.
+  canvas.addEventListener("pointerdown", (e) => {
+    if (game.state === "title" || game.state === "dead") { e.preventDefault(); press("enter"); setTimeout(() => release("enter"), 60); }
+  });
+  document.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  // =========================================================================
+  // Wallet (persists between runs in this browser)
+  // =========================================================================
+  function loadWallet() {
+    try {
+      const v = parseInt(localStorage.getItem(WALLET_KEY), 10);
+      return Number.isFinite(v) ? v : START_WALLET;
+    } catch (e) { return START_WALLET; }
+  }
+  function saveWallet() { try { localStorage.setItem(WALLET_KEY, String(wallet)); } catch (e) { /* ignore */ } }
+  let wallet = loadWallet();
+  let walletSaveT = 0;
+  let run = { earned: 0, timeAcc: 0, brokeEven: false, refilled: false };
+
+  function earn(n, x, y) {
+    wallet += n;
+    run.earned += n;
+    walletSaveT = Math.min(walletSaveT, 0.5);
+    if (x !== undefined) addPopup(x, y, "+" + n + "C", PAL.goldHi);
+    if (!run.brokeEven && run.earned >= ENTRY_FEE) {
+      run.brokeEven = true;
+      world.banner = { title: "BROKE EVEN!", sub: "EVERYTHING NOW IS PROFIT", t: 2.6, color: PAL.goldHi };
+      burst(player.x + 8, player.y, 18, [PAL.gold, PAL.goldHi, "#ffffff"], 4, 0.15, 0.9);
+    }
+  }
+
+  // =========================================================================
+  // World / procedural terrain
+  // =========================================================================
+  // Terrain is a height map of 2px columns (or PIT). On top of it sit "solids"
+  // (buildings, wrecks, crates, ledges, bridge planks) kept in x-buckets.
+  let world, player;
+  let camera = 0, camR = 0;
+  let score = 0, bonus = 0, kills = 0, maxMeters = 0, best = 0;
+  let bgSeed = 1, time = 0, frameId = 0, shake = 0, scanlines = true;
+  const game = { state: "title", paused: false, deathT: 0, cause: "" };
+  const lights = [];
+  let renderId = 0, curTod = null;
+  const isNight = () => curTod && curTod.shade[3] > 0.2;
+
+  function diffAt(m) { return Math.max(0, m) / 600; }
+  function biomeAtX(x) { return mod(Math.floor(x / BIOME_LEN), BIOMES.length); }
+  function clampG(h) { return Math.max(MIN_G, Math.min(MAX_G, Math.round(h))); }
 
   function buildWorld() {
+    const seed = (Math.random() * 1e9) | 0;
+    rng = mulberry32(seed);
+    bgSeed = seed & 0xffff;
     world = {
-      segments: [],     // list of {start, end, height, building?}
-      enemies: [],
-      bullets: [],
-      particles: [],
-      clouds: [],
-      birds: [],
-      builtTo: 0,       // world x up to which we have generated
-      spawnedBatches: 0, // how many 12m enemy batches we have placed
-      difficulty: 0,
+      ground: [], flags: [], biome: [], lip: [], builtTo: 0, curH: GROUND_Y,
+      solids: [], grid: new Map(), decor: [], poles: [], lastPoleX: -999, towers: [], bridges: [],
+      pickups: [], graveZones: [], crumbling: [], fuses: [],
+      enemies: [], bullets: [], globs: [], particles: [], popups: [], explosions: [], tumbleweeds: [],
+      clouds: [], birds: [], stars: [],
+      nextSpawnM: 16, lastFeature: "flat", lastZone: 0, bannerZone: -1, banner: null, tumbleT: 3,
     };
-    // Base flat start so the player has room.
-    world.segments.push({ start: -1000, end: 400, height: GROUND_Y, building: null });
-    world.builtTo = 400;
-    generateMore(0, 2400);
-    for (let i = 0; i < 6; i++) world.clouds.push(makeCloud());
-    for (let i = 0; i < 4; i++) world.birds.push(makeBird());
+    cols(400, () => GROUND_Y);
+    addDecor("cactus", 34, GROUND_Y);
+    addDecor("sign", 118, GROUND_Y, { text: "HEAD EAST >" });
+    addDecor("tuft", 170, GROUND_Y);
+    addDecor("skull", 238, GROUND_Y);
+    addDecor("rock", 300, GROUND_Y);
+    addDecor("tuft", 352, GROUND_Y);
+    maybePoles(0, 400, 0);
+    generateMore(2400);
+    for (let i = 0; i < 7; i++) world.clouds.push({ x: Math.random() * 900, y: 14 + Math.random() * 80, s: 0.6 + Math.random() * 0.7, speed: 0.04 + Math.random() * 0.1, shape: i % 3 });
+    for (let i = 0; i < 4; i++) world.birds.push({ x: Math.random() * 1600, y: 30 + Math.random() * 60, speed: 0.4 + Math.random() * 0.5, flap: Math.random() * 6 });
+    for (let i = 0; i < 80; i++) world.stars.push({ x: Math.random() * W, y: Math.random() * 135, b: Math.random(), p: Math.random() * 6 });
   }
 
-  // Difficulty scales with how far the player has traveled (meters).
-  function difficultyAt(meters) { return Math.min(1, meters / 500); }
+  // ---- Column helpers -------------------------------------------------------
+  function pushCol(h, flag) {
+    const i = world.ground.length;
+    const x = i * COL;
+    world.ground.push(h);
+    world.flags.push(flag || 0);
+    // Dithered biome blend across the first 64px of a new zone.
+    const b = biomeAtX(x);
+    const into = x % BIOME_LEN;
+    let bb = b;
+    if (x >= BIOME_LEN && into < 64 && hash1(i * 7 + 13) > into / 64) bb = mod(b - 1, BIOMES.length);
+    world.biome.push(bb);
+    world.lip.push(world.curH);
+    world.builtTo = (i + 1) * COL;
+  }
+  function cols(len, hFn, flag) {
+    const n = Math.max(1, Math.round(len / COL));
+    const x0 = world.builtTo;
+    for (let k = 0; k < n; k++) {
+      const t = n === 1 ? 1 : k / (n - 1);
+      const h = clampG(hFn(t, k));
+      pushCol(h, flag);
+      world.curH = h;
+    }
+    return [x0, world.builtTo];
+  }
+  function pits(len) {
+    const n = Math.max(1, Math.round(len / COL));
+    const x0 = world.builtTo;
+    for (let k = 0; k < n; k++) pushCol(PIT, 0);
+    return [x0, world.builtTo];
+  }
+  function colH(i) {
+    const G = world.ground;
+    if (i < 0) return G[0];
+    if (i >= G.length) return G[G.length - 1];
+    return G[i];
+  }
+  function terrainTop(x0, x1) {
+    let m = PIT;
+    const i0 = Math.floor(x0 / COL), i1 = Math.floor(x1 / COL);
+    for (let i = i0; i <= i1; i++) { const g = colH(i); if (g < m) m = g; }
+    return m;
+  }
+  function isQuickAt(x) { const i = Math.floor(x / COL); return i >= 0 && i < world.flags.length && (world.flags[i] & FLAG_QUICK); }
+  function biomeAtCol(i) { return i >= 0 && i < world.biome.length ? world.biome[i] : 0; }
 
-  function generateMore(minX, maxX) {
-    while (world.builtTo < maxX) {
-      const startX = world.builtTo;
-      const diff = difficultyAt(startX / PX_PER_METER);
+  // ---- Solids (spatial buckets) --------------------------------------------
+  const EMPTY = [];
+  function addSolid(s) {
+    s.gone = false;
+    world.solids.push(s);
+    const b0 = Math.floor(s.x / 128), b1 = Math.floor((s.x + s.w) / 128);
+    for (let b = b0; b <= b1; b++) {
+      let a = world.grid.get(b);
+      if (!a) { a = []; world.grid.set(b, a); }
+      a.push(s);
+    }
+    return s;
+  }
+  function solidsNear(x0, x1) {
+    const b0 = Math.floor(x0 / 128), b1 = Math.floor(x1 / 128);
+    if (b0 === b1) return world.grid.get(b0) || EMPTY;
+    const out = [];
+    for (let b = b0; b <= b1; b++) { const a = world.grid.get(b); if (a) for (const s of a) out.push(s); }
+    return out;
+  }
+  function solidAt(x0, x1) {
+    for (const s of solidsNear(x0, x1)) if (!s.oneWay && !s.gone && x1 > s.x && x0 < s.x + s.w) return true;
+    return false;
+  }
+  function surfaceY(x0, x1) {
+    let t = terrainTop(x0, x1);
+    for (const s of solidsNear(x0, x1)) if (!s.gone && x1 > s.x && x0 < s.x + s.w && s.y < t) t = s.y;
+    return t;
+  }
 
-      // Hills: smooth sinusoidal-ish bumps of varying height.
-      const segLen = 120 + rng() * 160;
-      const hAmp = 14 + diff * 30 + rng() * 16;
-      const h = GROUND_Y - Math.round((rng() * 0.5 + 0.5) * hAmp);
+  function addDecor(kind, x, y, extra) {
+    const o = Object.assign({ kind, x: Math.round(x), y, seed: (rng() * 1e9) | 0, bi: biomeAtX(x) }, extra || {});
+    world.decor.push(o);
+    return o;
+  }
+  function addPickup(x, y, kind) {
+    if (!kind) {
+      const r = rng();
+      kind = r < 0.7 ? "nugget" : r < 0.8 ? "rapid" : r < 0.9 ? "spread" : "shield";
+    }
+    world.pickups.push({ x, y, kind, t: rng() * 6, taken: false });
+  }
+  function nuggetArc(x0, x1, base) {
+    for (let k = 0; k < 5; k++) {
+      const t = (k + 0.5) / 5;
+      addPickup(lerp(x0, x1, t), base - 16 - 26 * Math.sin(Math.PI * t), "nugget");
+    }
+  }
+  function placeBarrels(x, g, n) {
+    for (let k = 0; k < n; k++) addSolid({ x: Math.round(x + k * 11), y: g - 13, w: 10, h: 13, kind: "barrel" });
+  }
+  function placeCrates(x, g) {
+    x = Math.round(x);
+    addSolid({ x, y: g - 12, w: 12, h: 12, kind: "crate" });
+    if (rng() < 0.45) addSolid({ x: x + 12, y: g - 12, w: 12, h: 12, kind: "crate" });
+    if (rng() < 0.35) addSolid({ x: x + 4, y: g - 24, w: 12, h: 12, kind: "crate" });
+  }
 
-      // Occasional building to jump on / over.
-      let building = null;
-      if (rng() < 0.28 + diff * 0.15) {
-        const bw = 28 + rng() * 26;
-        const bh = 30 + rng() * (20 + diff * 30);
-        building = {
-          x: startX + segLen * (0.3 + rng() * 0.4),
-          w: bw,
-          h: bh,
-          color: rng() < 0.5 ? "#7a5a3a" : "#6b4d33",
-        };
+  function scatterDecor(x0, x1, bi, density) {
+    const B = BIOMES[bi];
+    let x = x0 + rng() * 24;
+    while (x < x1) {
+      if (rng() < 0.6 * density) {
+        const kind = weighted(B.decor);
+        const g = colH(Math.floor(x / COL));
+        const gl = colH(Math.floor((x - 6) / COL)), gr = colH(Math.floor((x + 6) / COL));
+        if (g < PIT && gl < PIT && gr < PIT && Math.abs(gl - g) < 4 && Math.abs(gr - g) < 4 && !solidAt(x - 8, x + 8)) {
+          addDecor(kind, x, g);
+        }
       }
-
-      const endX = startX + segLen;
-      world.segments.push({ start: startX, end: endX, height: h, building });
-      world.builtTo = endX;
+      x += 16 + rng() * 44;
     }
   }
-
-  function groundHeightAt(x) {
-    // Find the segment that contains x and blend toward the next for smoothness.
-    let seg = null, next = null;
-    for (let i = 0; i < world.segments.length; i++) {
-      if (x >= world.segments[i].start && x < world.segments[i].end) {
-        seg = world.segments[i];
-        next = world.segments[i + 1];
-        break;
+  function maybePoles(x0, x1, bi) {
+    if (!BIOMES[bi].poles) return;
+    let px = Math.max(x0 + 8, world.lastPoleX + 150 + rng() * 70);
+    while (px < x1 - 8) {
+      const g = colH(Math.floor(px / COL));
+      if (g < PIT && !solidAt(px - 4, px + 4)) {
+        world.poles.push({ x: Math.round(px), y: g, h: Math.round(44 + rng() * 10) });
+        world.lastPoleX = px;
       }
+      px += 150 + rng() * 70;
     }
-    if (!seg) seg = world.segments[world.segments.length - 1];
-    if (!seg) return GROUND_Y;
-
-    let h = seg.height;
-    // Smooth transition into the next segment over its first 24px.
-    if (next && x > seg.end - 24) {
-      const t = (x - (seg.end - 24)) / 24;
-      h = seg.height + (next.height - seg.height) * smooth(t);
-    }
-    // Buildings sit on top of the ground: if inside one, raise the floor.
-    for (const s of world.segments) {
-      const b = s.building;
-      if (b && x >= b.x && x < b.x + b.w) {
-        const top = s.height - b.h;
-        if (top < h) h = top;
-      }
-    }
-    return h;
   }
 
-  function smooth(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
-
-  function makeCloud() {
-    return {
-      x: rng() * 1600,
-      y: 20 + rng() * 70,
-      s: 0.5 + rng() * 0.6,
-      speed: 0.06 + rng() * 0.12,
-    };
-  }
-  function makeBird() {
-    return {
-      x: rng() * 1600,
-      y: 30 + rng() * 60,
-      phase: rng() * Math.PI * 2,
-      speed: 0.4 + rng() * 0.5,
-      flap: rng() * Math.PI * 2,
-    };
+  // ---- Terrain features -----------------------------------------------------
+  const HAZARDS = new Set(["pit", "ledges", "bridge", "quick"]);
+  function pickFeature(bi, m, d) {
+    if (m < 35) return rng() < 0.55 ? "dunes" : "flat";
+    const w = Object.assign({}, BIOMES[bi].feats);
+    if (m < 80) { delete w.bridge; delete w.ledges; delete w.graves; delete w.tower; if (w.pit) w.pit *= 0.5; }
+    else if (m < 160) delete w.ledges;
+    if (HAZARDS.has(world.lastFeature)) for (const k of HAZARDS) if (w[k]) w[k] *= 0.35;
+    if (world.lastFeature === "graves") delete w.graves;
+    return weighted(w);
   }
 
-  function spawnEnemy(x) {
-    const diff = difficultyAt(x / PX_PER_METER);
-    // Three tattered outfits, each with a skin + cloth + cloth-shadow tone
-    const outfit = Math.floor(rng() * 3);
-    const clothTone = outfit === 0 ? { cloth: "#6a5a3a", clothSh: "#443824", shirt: "#7a4030", shirtSh: "#4a2418" }
-                      : outfit === 1 ? { cloth: "#4a5a4a", clothSh: "#2c382c", shirt: "#3a4a5a", shirtSh: "#22303a" }
-                      :               { cloth: "#7a3a3a", clothSh: "#4a2222", shirt: "#5a5a6a", shirtSh: "#3a3a44" };
-    world.enemies.push({
-      x,
-      y: groundHeightAt(x) - 22,
-      w: 16,
-      h: 24,
-      // slow at first, gradually faster as the world gets harder
-      vx: -(0.25 + diff * 1.0 + rng() * 0.2),
-      dead: false,
-      fade: 1,
-      bob: rng() * Math.PI * 2,
-      facing: -1,
-      deathVx: 0,
-      collapse: 0,
-      outfit,
-      cloth: clothTone.cloth,
-      clothSh: clothTone.clothSh,
-      shirt: clothTone.shirt,
-      shirtSh: clothTone.shirtSh,
-      skinTone: rng() < 0.5 ? PAL.zSkin : PAL.zSkinSh,
-      // rips / holes per-limb (which legs/arms are shredded)
-      ripArm: rng() < 0.6,
-      ripLeg: rng() < 0.6,
-      noHead: false,
-    });
-  }
-
-  // ---- Player -------------------------------------------------------------
-  let player;
-  function resetGame() {
-    buildWorld();
-    player = {
-      x: 60,
-      y: groundHeightAt(60) - 22,
-      w: 16,
-      h: 22,
-      vx: 0,
-      vy: 0,
-      onGround: false,
-      facing: 1,
-      shootCd: 0,
-      muzzle: 0,
-      walkFrame: 0,
-      dead: false,
-      dying: false,
-      deathTime: 0,
-      deathVx: 0,
-      deathVy: 0,
-      deathRot: 0,
-      hatX: 0,
-      hatY: 0,
-      hatVX: 0,
-      hatVY: 0,
-    };
-    camera = 0;
-    score = 0;
-    kills = 0;
-    maxMeters = 0;
-  }
-
-  // ---- Game state ---------------------------------------------------------
-  let camera = 0;
-  let score = 0;
-  let kills = 0;
-  let maxMeters = 0;
-  let elapsed = 0;
-
-  // ---- Update -------------------------------------------------------------
-  function update(dt) {
-    if (player.dead) {
-      // Death animation plays first; the defeat screen waits until it finishes.
-      if (pressed["r"]) resetGame();
-      updateAmbient(dt);
-      return;
-    }
-
-    // ---- Death animation: stagger, tumble, hat flies off ------------------
-    if (player.dying) {
-      player.deathTime += dt;
-      player.deathRot += dt * 6;
-      player.x += player.deathVx;
-      player.y += player.deathVy;
-      player.deathVy += GRAVITY * 0.5;
-      // hat tumbling
-      player.hatX += player.hatVX;
-      player.hatY += player.hatVY;
-      player.hatVY += GRAVITY * 0.4;
-      player.hatVX *= 0.98;
-      // rest on ground
-      const floor = groundHeightAt(player.x + player.w / 2);
-      if (player.y + player.h >= floor) {
-        player.y = floor - player.h;
-        player.deathVy = 0;
-        player.deathVx *= 0.7;
-      }
-      if (player.deathTime > 0.7) player.dead = true;
-      updateAmbient(dt);
-      return;
-    }
-
-    elapsed += dt;
-
-    // Horizontal movement with acceleration + air control.
-    const control = player.onGround ? 1 : AIR_CONTROL;
-    if (LEFT())  { player.vx -= MOVE_ACCEL * control; player.facing = -1; }
-    if (RIGHT()) { player.vx += MOVE_ACCEL * control; player.facing = 1; }
-    if (!LEFT() && !RIGHT() && player.onGround) player.vx *= FRICTION;
-    player.vx = Math.max(-MAX_RUN, Math.min(MAX_RUN, player.vx));
-
-    // Jump
-    if (UP() && player.onGround) {
-      player.vy = JUMP_VEL;
-      player.onGround = false;
-    }
-
-    // Gravity
-    player.vy += GRAVITY;
-    if (player.vy > 11) player.vy = 11;
-
-    // Integrate
-    player.x += player.vx;
-    player.y += player.vy;
-
-    // Ground collision (vertical only, using terrain height under center).
-    const feetX = player.x + player.w / 2;
-    const floor = groundHeightAt(feetX);
-    if (player.y + player.h >= floor) {
-      player.y = floor - player.h;
-      player.vy = 0;
-      player.onGround = true;
-    } else {
-      player.onGround = false;
-    }
-    if (player.x < 0) { player.x = 0; player.vx = 0; }
-
-    // Walk / idle animation frame
-    if (player.onGround && Math.abs(player.vx) > 0.15) player.walkFrame += Math.abs(player.vx) * 0.12;
-    else player.walkFrame += dt * 0.5; // gentle idle sway
-
-    // Camera: keep player on the left third, never scroll back.
-    const targetCam = player.x - W * PLAYER_X_RATIO;
-    camera += (targetCam - camera) * 0.12;
-    if (camera < 0) camera = 0;
-
-    // Generate more world ahead of the player.
-    generateMore(camera + W, camera + W * 2.5);
-
-    // Score by meters traveled.
-    const meters = player.x / PX_PER_METER;
-    if (meters > maxMeters) maxMeters = meters;
-    score = Math.floor(maxMeters) + kills * 10;
-
-    // Spawn enemies every ~12 meters of forward progress.
-    const targetBatches = Math.floor(maxMeters / 12);
-    while (world.spawnedBatches < targetBatches) {
-      world.spawnedBatches++;
-      const n = 1 + (Math.random() < difficultyAt(maxMeters) ? 1 : 0);
-      for (let i = 0; i < n; i++) {
-        spawnEnemy(camera + W * (0.85 + Math.random() * 0.3));
-      }
-    }
-
-    // Update enemies
-    for (const e of world.enemies) {
-      if (e.dead) {
-        // zombie death: lurch back then collapse and fade
-        e.fade -= dt * 1.2;
-        e.x += e.deathVx;
-        e.deathVx *= 0.8;
-        e.collapse += dt * 4;
+  function generateMore(toX) {
+    while (world.builtTo < toX) {
+      const x = world.builtTo;
+      const zone = Math.floor(x / BIOME_LEN);
+      const bi = biomeAtX(x);
+      const m = x / PX_PER_METER;
+      const d = diffAt(m);
+      if (zone > world.lastZone) {
+        world.lastZone = zone;
+        const [a] = cols(80, () => world.curH);
+        addDecor("sign", a + 36, world.curH, { text: BIOMES[bi].name });
         continue;
       }
-      e.x += e.vx;
-      e.y = groundHeightAt(e.x + e.w / 2) - e.h;
-      // Collision with player
-      if (rectsOverlap(player.x, player.y, player.w, player.h,
-                      e.x, e.y, e.w, e.h)) {
-        startPlayerDeath();
+      const kind = pickFeature(bi, m, d);
+      FEATURES[kind](d, bi, m);
+      world.lastFeature = kind;
+      if (HAZARDS.has(kind) || rng() < 0.3) fFlat(d, bi, m, 30 + rng() * 60);
+    }
+  }
+
+  function fFlat(d, bi, m, len) {
+    len = len || rr(60, 160);
+    const h = world.curH;
+    const [x0, x1] = cols(len, () => h);
+    if (len > 70 && m > 25 && rng() < 0.14 + d * 0.08) placeBarrels(x0 + rr(20, len - 40), h, rng() < 0.4 ? 2 : 1);
+    else if (len > 60 && rng() < 0.14) placeCrates(x0 + rr(10, len - 36), h);
+    scatterDecor(x0 + 4, x1 - 4, bi, 0.8);
+    maybePoles(x0, x1, bi);
+    if (rng() < 0.12) addPickup(x0 + len / 2, h - 12, "nugget");
+  }
+
+  function fDunes(d, bi) {
+    const len = rr(140, 340);
+    const h0 = world.curH;
+    const target = clampG(h0 + rr(-1, 1) * (20 + d * 16));
+    const amp = rr(6, 16 + 16 * Math.min(1, d));
+    const humps = 1 + Math.floor(rng() * 2.5);
+    const [x0, x1] = cols(len, (t) => h0 + (target - h0) * smooth(t) - amp * Math.sin(Math.PI * humps * t));
+    scatterDecor(x0 + 6, x1 - 6, bi, 1);
+    maybePoles(x0, x1, bi);
+    if (humps === 1 && rng() < 0.25) addPickup((x0 + x1) / 2, colH(Math.floor((x0 + x1) / 2 / COL)) - 14, "nugget");
+  }
+
+  function fMesa(d, bi) {
+    const h0 = world.curH;
+    const rise = rr(14, 26 + 22 * Math.min(1, d));
+    const top = clampG(h0 - rise);
+    cols(rr(14, 34), () => h0);
+    const topStart = world.builtTo;
+    const topLen = rr(80, 200);
+    if (rng() < 0.35 && topLen > 120) {
+      const t2 = clampG(top - rr(12, 24));
+      const a = topLen * 0.3, b = topLen * 0.4;
+      cols(a, () => top);
+      const [bx0, bx1] = cols(b, () => t2);
+      cols(topLen - a - b, () => top);
+      if (rng() < 0.5) addPickup((bx0 + bx1) / 2, t2 - 12);
+    } else {
+      const [a0, a1] = cols(topLen, () => top);
+      if (rng() < 0.3) addPickup((a0 + a1) / 2, top - 12);
+    }
+    scatterDecor(topStart + 6, world.builtTo - 6, bi, 0.6);
+    const down = clampG(top + rr(10, 56));
+    if (rng() < 0.5) cols(10, () => down);
+    else cols(rr(36, 70), (t) => lerp(top, down, smooth(t)));
+  }
+
+  function fPit(d, bi, m) {
+    const h0 = world.curH;
+    const [l0] = cols(14, () => h0);
+    if (rng() < 0.5) addDecor("skullpost", l0 + 5, h0);
+    const gap = rr(24, 34 + 32 * Math.min(1.2, d));
+    const [g0, g1] = pits(gap);
+    const land = clampG(h0 + rr(-10, 16));
+    cols(rr(14, 24), () => land);
+    if (rng() < 0.45) nuggetArc(g0 - 4, g1 + 4, Math.min(h0, land));
+  }
+
+  function fLedges(d) {
+    const h0 = world.curH;
+    cols(16, () => h0);
+    const x0 = world.builtTo;
+    let x = x0, y = h0;
+    const n = 2 + (rng() < Math.min(1, d) ? 1 : 0) + (rng() < 0.3 ? 1 : 0);
+    for (let k = 0; k < n; k++) {
+      x += rr(24, 34 + 8 * Math.min(1, d));
+      const w = Math.round(rr(26, 42));
+      y = clamp(y + rr(-22, 18), Math.max(96, h0 - 40), h0 + 8);
+      addSolid({ x: Math.round(x), y: Math.round(y), w, h: 8, kind: "ledge", oneWay: true, bi: biomeAtX(x), seed: (rng() * 1e9) | 0 });
+      if (rng() < 0.3) addPickup(x + w / 2, y - 12);
+      x += w;
+    }
+    x += rr(22, 32);
+    pits(x - x0);
+    const land = clampG(y + rr(-8, 14));
+    cols(20, () => land);
+  }
+
+  function fBridge(d) {
+    const h0 = world.curH;
+    cols(18, () => h0);
+    const x0 = world.builtTo;
+    const n = 6 + Math.floor(rng() * (4 + 4 * Math.min(1, d)));
+    const missing = new Set();
+    if (d > 0.3 && n >= 8) {
+      const idx = 2 + Math.floor(rng() * (n - 5));
+      missing.add(idx); missing.add(idx + 1); // a 2-plank hole you must jump
+    }
+    for (let k = 0; k < n; k++) {
+      if (!missing.has(k)) addSolid({ x: x0 + k * 12, y: h0, w: 12, h: 4, kind: "plank", oneWay: true, crumble: true, timer: 0, vy: 0 });
+    }
+    pits(n * 12);
+    world.bridges.push({ x0, x1: x0 + n * 12, y: h0 });
+    addDecor("post", x0 - 3, h0);
+    cols(18, () => h0);
+    addDecor("post", x0 + n * 12 + 3, h0);
+  }
+
+  function fStairs(d, bi) {
+    let h = world.curH;
+    const n = 3 + Math.floor(rng() * 3);
+    let dir = h > 196 ? -1 : h < 150 ? 1 : rng() < 0.6 ? -1 : 1;
+    for (let k = 0; k < n; k++) {
+      if (k === Math.floor(n / 2) + 1 && rng() < 0.5) dir = -dir;
+      h = clampG(h + dir * rr(8, 14 + 14 * Math.min(1, d)));
+      const [a, b] = cols(rr(22, 44), () => h);
+      if (rng() < 0.4) scatterDecor(a, b, bi, 0.5);
+    }
+  }
+
+  function fRuins(d, bi) {
+    const h0 = world.curH;
+    cols(rr(16, 30), () => h0);
+    const n = 2 + Math.floor(rng() * (1.5 + Math.min(1.5, d)));
+    const specs = [];
+    let prevRoof = null;
+    for (let k = 0; k < n; k++) {
+      const bw = 2 * Math.round(rr(34, 66) / 2);
+      let bh = rr(22, 54);
+      if (prevRoof === null) bh = Math.min(bh, 44);
+      else bh = h0 - clamp(h0 - bh, prevRoof - 34, prevRoof + 40);
+      bh = clamp(Math.round(bh), 20, Math.min(60, h0 - 70));
+      const alley = k === 0 ? 0 : rng() < 0.35 ? 0 : Math.round(rr(18, 44));
+      specs.push({ bw, bh, alley });
+      prevRoof = h0 - bh;
+    }
+    const styles = BIOMES[bi].styles;
+    for (const sp of specs) {
+      if (sp.alley > 0) {
+        const [a0, a1] = cols(sp.alley, () => h0);
+        if (sp.bh > 44 && sp.alley >= 16) addSolid({ x: a1 - 14, y: h0 - 12, w: 12, h: 12, kind: "crate" });
+        else if (rng() < 0.3 + d * 0.15 && sp.alley >= 22) placeBarrels(a0 + 4, h0, 1);
+        else if (bi === 3 && rng() < 0.5) addDecor("lamp", (a0 + a1) / 2, h0);
+        else if (rng() < 0.5) addDecor(bi === 3 ? "rubble" : "barrelRust", (a0 + a1) / 2, h0);
       }
+      const [bx0] = cols(sp.bw, () => h0);
+      addSolid({ x: bx0, y: h0 - sp.bh, w: sp.bw, h: sp.bh, kind: "building", style: pick(styles), seed: (rng() * 1e9) | 0 });
+      if (rng() < 0.32) addPickup(bx0 + sp.bw / 2, h0 - sp.bh - 12);
     }
-    world.enemies = world.enemies.filter((e) => !e.dead || e.fade > 0);
+    const [e0, e1] = cols(rr(16, 30), () => h0);
+    if (rng() < 0.5) addDecor(bi === 3 ? "rubble" : "rock", (e0 + e1) / 2, h0);
+  }
 
-    // Shooting
-    if (player.shootCd > 0) player.shootCd -= dt;
-    if (SHOOT() && player.shootCd <= 0) {
-      player.shootCd = 0.16;
-      player.muzzle = 0.06;
-      world.bullets.push({
-        x: player.x + (player.facing > 0 ? player.w : -4),
-        y: player.y + 8,
-        vx: player.facing * 8,
-        life: 1.6,
-      });
+  const CAR_COLORS = ["#6a8a8a", "#8a6a5a", "#7a7a5a", "#5a6a8a", "#9a5a4a"];
+  function fWreck(d, bi) {
+    const h0 = world.curH;
+    const [a0, a1] = cols(rr(20, 40), () => h0);
+    scatterDecor(a0, a1, bi, 0.5);
+    const bus = rng() < 0.35;
+    const w = bus ? 68 : 40, h = bus ? 24 : 16;
+    const [x0] = cols(w + 8, () => h0);
+    const seed = (rng() * 1e9) | 0;
+    if (bus) {
+      addSolid({ x: x0 + 4, y: h0 - h, w, h, kind: "bus", seed });
+      if (rng() < 0.5) addPickup(x0 + 4 + w / 2, h0 - h - 12);
+    } else {
+      const color = pick(CAR_COLORS);
+      addSolid({ x: x0 + 4, y: h0 - 10, w, h: 10, kind: "car", seed, color });
+      addSolid({ x: x0 + 13, y: h0 - 16, w: w - 20, h: 6, kind: "carTop" });
     }
-    if (player.muzzle > 0) player.muzzle -= dt;
+    const [b0] = cols(rr(26, 50), () => h0);
+    if (rng() < 0.4 + d * 0.2) placeBarrels(b0 + 6, h0, rng() < 0.5 ? 2 : 1);
+    else addDecor("tire", b0 + 10, h0);
+  }
 
-    // Update bullets
-    for (const b of world.bullets) {
-      b.x += b.vx;
-      b.life -= dt;
-      for (const e of world.enemies) {
-        if (e.dead) continue;
-        if (rectsOverlap(b.x - 3, b.y - 1, 6, 3, e.x, e.y, e.w, e.h)) {
-          startEnemyDeath(e);
-          kills++;
-          b.life = 0;
-          spawnHitParticles(e.x + e.w / 2, e.y + e.h / 2,
-            [PAL.blood, PAL.bloodDk, e.skinTone, PAL.zRibs]);
+  function fTower() {
+    const h0 = world.curH;
+    cols(rr(24, 36), () => h0);
+    const [x0] = cols(64, () => h0);
+    const walkY = h0 - 30, tankY = h0 - 62;
+    addSolid({ x: x0 - 8, y: walkY, w: 80, h: 3, kind: "walk", oneWay: true });
+    addSolid({ x: x0 + 14, y: tankY, w: 36, h: 28, kind: "tank" });
+    world.towers.push({ x: x0, walkY, tankY, h0 });
+    if (rng() < 0.75) addPickup(x0 + 32, tankY - 12, pick(["rapid", "spread", "shield"]));
+    cols(rr(24, 36), () => h0);
+  }
+
+  function fQuick(d) {
+    const h0 = world.curH;
+    const [a0] = cols(rr(16, 30), () => h0);
+    if (rng() < 0.6) addDecor("skullpost", a0 + 8, h0);
+    cols(rr(56, 90 + 50 * Math.min(1, d)), () => h0, FLAG_QUICK);
+    cols(rr(16, 30), () => h0);
+  }
+
+  function fGraves() {
+    const h0 = world.curH;
+    const [x0, x1] = cols(rr(120, 180), () => h0);
+    addDecor("deadTree", x0 + 6, h0);
+    const xs = [];
+    let x = x0 + 22;
+    while (x < x1 - 16) { addDecor("grave", x, h0); xs.push(x); x += rr(24, 40); }
+    world.graveZones.push({ x0, x1, xs, triggered: false });
+  }
+
+  const FEATURES = {
+    flat: fFlat, dunes: fDunes, mesa: fMesa, pit: fPit, ledges: fLedges, bridge: fBridge,
+    stairs: fStairs, ruins: fRuins, wreck: fWreck, tower: fTower, quick: fQuick, graves: fGraves,
+  };
+
+  // =========================================================================
+  // Physics shared by the player and walking enemies
+  // =========================================================================
+  function moveBody(b, grav) {
+    const FOOT = 3;
+    // ---- horizontal
+    const prevX = b.x;
+    b.x += b.vx;
+    if (b.x < 0) { b.x = 0; b.vx = 0; }
+    b.hitWall = false; b.wallH = 0;
+    const effB = b.y + b.h - (b.sink || 0);
+    const tTop = terrainTop(b.x + FOOT, b.x + b.w - FOOT);
+    if (tTop < effB - STEP_UP) {
+      b.x = prevX; b.hitWall = true; b.wallH = effB - tTop;
+    }
+    for (const s of solidsNear(b.x - 4, b.x + b.w + 4)) {
+      if (s.oneWay || s.gone) continue;
+      if (rectsOverlap(b.x, b.y, b.w, b.h, s.x, s.y, s.w, s.h)) {
+        if (b.y + b.h - s.y <= STEP_UP && b.vy >= 0) {
+          b.y = s.y - b.h;
+        } else {
+          b.x = b.x + b.w / 2 < s.x + s.w / 2 ? s.x - b.w : s.x + s.w;
+          b.hitWall = true; b.wallH = Math.max(b.wallH, b.y + b.h - s.y);
         }
       }
     }
-    world.bullets = world.bullets.filter((b) => b.life > 0);
-
-    updateAmbient(dt);
+    // ---- vertical
+    b.vy += grav;
+    if (b.vy > 11) b.vy = 11;
+    const prevBottom = b.y + b.h, prevTop = b.y;
+    b.y += b.vy;
+    const wasGround = b.onGround;
+    b.onGround = false; b.standOn = null; b.onQuick = false;
+    const fx0 = b.x + FOOT, fx1 = b.x + b.w - FOOT;
+    if (b.vy >= 0) {
+      let floor = terrainTop(fx0, fx1);
+      let quick = false, standOn = null;
+      if (floor < PIT && isQuickAt(b.x + b.w / 2)) { quick = true; floor += b.sink || 0; }
+      const snap = wasGround ? 6 : 0;
+      for (const s of solidsNear(fx0, fx1)) {
+        if (s.gone) continue;
+        if (fx1 > s.x && fx0 < s.x + s.w && prevBottom <= s.y + 0.5 && b.y + b.h + snap >= s.y && s.y < floor) {
+          floor = s.y; standOn = s; quick = false;
+        }
+      }
+      if (floor < PIT && b.y + b.h + snap >= floor) {
+        b.y = floor - b.h; b.vy = 0; b.onGround = true; b.standOn = standOn; b.onQuick = quick;
+      }
+    } else {
+      for (const s of solidsNear(fx0, fx1)) {
+        if (s.oneWay || s.gone) continue;
+        if (fx1 > s.x && fx0 < s.x + s.w && prevTop >= s.y + s.h - 0.5 && b.y < s.y + s.h) { b.y = s.y + s.h; b.vy = 0; }
+      }
+      const t = terrainTop(fx0, fx1);
+      if (b.y + b.h > t) b.y = t - b.h;
+    }
   }
 
-  function startPlayerDeath() {
+  // =========================================================================
+  // Particles, popups, explosions
+  // =========================================================================
+  function addParticle(x, y, vx, vy, life, color, size, grav) {
+    world.particles.push({ x, y, vx, vy, life, max: life, color, size: size || 2, grav: grav === undefined ? 0.2 : grav });
+  }
+  function burst(x, y, n, colors, spd, grav, life, size, upBias) {
+    spd = spd || 3; life = life || 0.6; upBias = upBias === undefined ? 0.9 : upBias;
+    for (let i = 0; i < n; i++) {
+      addParticle(x, y, (Math.random() - 0.5) * spd, (Math.random() - upBias) * spd, life * (0.6 + Math.random() * 0.6), colors[i % colors.length], size || 2, grav === undefined ? 0.2 : grav);
+    }
+  }
+  function addPopup(x, y, text, color) { world.popups.push({ x, y, text, color: color || PAL.hud, t: 0 }); }
+  function groundColorAt(x) { return GPAL[biomeAtCol(Math.floor(x / COL))].crust; }
+
+  function explode(x, y) {
+    world.explosions.push({ x, y, t: 0 });
+    shake = Math.max(shake, 7);
+    burst(x, y, 26, [PAL.fire1, PAL.fire2, PAL.fire3, PAL.fire4], 6, 0.12, 0.7, 2, 0.7);
+    burst(x, y, 12, ["#3a3030", "#5a4a44", "#2a2222"], 2.5, -0.03, 1.2, 3, 0.8);
+    burst(x, y, 8, [PAL.metal, PAL.rustDk], 5, 0.3, 0.9, 2, 1.1);
+    for (const e of world.enemies) {
+      if (e.dead || e.rise < 0.4) continue;
+      if (Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y) < 50 + e.w / 2) hitEnemy(e, e.type === "giant" ? 6 : 99, Math.sign(e.x + e.w / 2 - x) || 1);
+    }
+    if (Math.hypot(player.x + 8 - x, player.y + 11 - y) < 28) hurtPlayer("BLOWN SKY HIGH", x);
+    for (const s of solidsNear(x - 60, x + 60)) {
+      if (s.kind === "barrel" && !s.gone && !s.fused && Math.hypot(s.x + 5 - x, s.y + 6 - y) < 56) {
+        s.fused = true; world.fuses.push({ s, t: 0.14 });
+      }
+    }
+    const g = terrainTop(x - 1, x + 1);
+    if (g < PIT && g - y < 20) addDecor("scorch", x, g);
+  }
+  function detonate(s) {
+    if (s.gone) return;
+    s.gone = true;
+    explode(s.x + s.w / 2, s.y + s.h / 2);
+  }
+
+  // =========================================================================
+  // Player
+  // =========================================================================
+  function resetGame() {
+    buildWorld();
+    player = {
+      x: 60, y: GROUND_Y - 22, w: 16, h: 22, vx: 0, vy: 0,
+      onGround: true, onQuick: false, standOn: null, sink: 0,
+      facing: 1, shootCd: 0, muzzle: 0, walkFrame: 0,
+      coyote: 0, jumpBuf: 0, jumping: false, invuln: 0,
+      shield: false, power: null, dustT: 0,
+      dead: false, dying: false, deathTime: 0, deathVx: 0, deathVy: 0, deathRot: 0,
+      hatX: 0, hatY: 0, hatVX: 0, hatVY: 0,
+    };
+    camera = 0; score = 0; bonus = 0; kills = 0; maxMeters = 0;
+    game.paused = false; game.deathT = 0; game.cause = "";
+  }
+
+  function startRun() {
+    run = { earned: 0, timeAcc: 0, brokeEven: false, refilled: false };
+    if (wallet < ENTRY_FEE) { wallet = ENTRY_FEE; run.refilled = true; }
+    wallet -= ENTRY_FEE;
+    saveWallet();
+    resetGame();
+    game.state = "play";
+    addPopup(player.x + 8, player.y - 6, "-" + ENTRY_FEE + "C", "#ff8a6a");
+  }
+
+  function hurtPlayer(cause, srcX) {
+    if (game.state !== "play" || player.invuln > 0) return;
+    if (player.shield) {
+      player.shield = false;
+      player.invuln = 1.4;
+      player.vx = (player.x + 8 < srcX ? -1 : 1) * 3;
+      player.vy = -4; player.onGround = false; player.sink = 0;
+      shake = Math.max(shake, 4);
+      burst(player.x + 8, player.y + 10, 16, ["#80ffb0", "#ffffff", "#40c080"], 4, 0.1, 0.6);
+      addPopup(player.x + 8, player.y - 6, "SHIELD BROKE", "#80ffb0");
+      return;
+    }
+    startPlayerDeath(cause);
+  }
+
+  function startPlayerDeath(cause) {
     if (player.dying || player.dead) return;
+    game.state = "dying";
+    game.cause = cause;
+    best = Math.max(best, score);
+    saveWallet();
     player.dying = true;
     player.deathTime = 0;
     player.deathVx = -player.facing * 1.5;
     player.deathVy = -2.5;
-    // hat pops off and tumbles
     player.hatX = player.x + 4;
     player.hatY = player.y - 4;
     player.hatVX = -player.facing * 1.8 + (Math.random() - 0.5);
-    player.hatVY = -2.5;
-    spawnHitParticles(player.x + 8, player.y + 10, PAL.skin);
+    player.hatVY = -3;
+    shake = Math.max(shake, 5);
+    burst(player.x + 8, player.y + 10, 12, [PAL.skin, PAL.blood, PAL.shirt]);
   }
 
-  function startEnemyDeath(e) {
+  function updateDying() {
+    const p = player;
+    p.deathTime += STEP;
+    p.deathRot += STEP * 6;
+    p.x += p.deathVx;
+    p.y += p.deathVy;
+    p.deathVy += GRAVITY * 0.5;
+    p.hatX += p.hatVX; p.hatY += p.hatVY; p.hatVY += GRAVITY * 0.4; p.hatVX *= 0.98;
+    const floor = terrainTop(p.x + 3, p.x + p.w - 3);
+    if (floor < PIT && p.y + p.h >= floor) {
+      p.y = floor - p.h; p.deathVy = 0; p.deathVx *= 0.7;
+    }
+    if (p.deathTime > 0.9) { p.dead = true; game.state = "dead"; game.deathT = 0; }
+  }
+
+  function fireBullet(x, y, dir, vy) {
+    world.bullets.push({ x, y, vx: dir * 8, vy, life: 0.55 });
+  }
+
+  function updatePlay() {
+    const p = player;
+    p.shootCd -= STEP; p.muzzle -= STEP; p.invuln -= STEP; p.coyote -= STEP; p.jumpBuf -= STEP;
+    if (p.power) { p.power.t -= STEP; if (p.power.t <= 0) p.power = null; }
+    if (pressed["w"] || pressed["arrowup"]) p.jumpBuf = JUMP_BUFFER;
+
+    // ---- Movement
+    const quick = p.onGround && p.onQuick;
+    const maxRun = quick ? MAX_RUN * 0.45 : MAX_RUN;
+    const control = p.onGround ? (quick ? 0.5 : 1) : AIR_CONTROL;
+    const L = LEFT(), R = RIGHT();
+    if (L) { p.vx -= MOVE_ACCEL * control; p.facing = -1; }
+    if (R) { p.vx += MOVE_ACCEL * control; p.facing = 1; }
+    if (!L && !R && p.onGround) p.vx *= FRICTION;
+    p.vx = clamp(p.vx, -maxRun, maxRun);
+
+    if (p.onGround) p.coyote = COYOTE;
+    if ((p.jumpBuf > 0 || UP()) && p.coyote > 0) {
+      p.vy = quick ? JUMP_VEL * 0.72 : JUMP_VEL;
+      p.onGround = false; p.coyote = 0; p.jumpBuf = 0; p.sink = 0; p.jumping = true;
+      burst(p.x + 8, p.y + p.h, 4, [groundColorAt(p.x + 8)], 1.4, 0.02, 0.35, 2, 0.4);
+    }
+    if (p.jumping && !UP() && p.vy < JUMP_CUT) p.vy = JUMP_CUT;
+    if (p.vy >= 0) p.jumping = false;
+
+    const wasAir = !p.onGround, vyPrev = p.vy;
+    moveBody(p, GRAVITY);
+    if (p.onGround && wasAir && vyPrev > 3.5) burst(p.x + 8, p.y + p.h, 8, [groundColorAt(p.x + 8)], 2.6, 0.03, 0.4, 2, 0.3);
+    if (p.onGround && p.onQuick) p.sink = Math.min(10, p.sink + 0.12); else p.sink = 0;
+
+    // Crumbling bridge planks start falling once stood on.
+    if (p.standOn && p.standOn.crumble && p.standOn.timer === 0) {
+      p.standOn.timer = 0.0001;
+      world.crumbling.push(p.standOn);
+    }
+    if (p.y > H + 20) { startPlayerDeath("FELL INTO THE CHASM"); return; }
+
+    // Walk animation + run dust
+    if (p.onGround && Math.abs(p.vx) > 0.15) p.walkFrame += Math.abs(p.vx) * 0.12;
+    else p.walkFrame += STEP * 0.5;
+    p.dustT -= STEP;
+    if (p.onGround && Math.abs(p.vx) > 1.4 && p.dustT <= 0) {
+      p.dustT = 0.11;
+      addParticle(p.x + 8 - p.facing * 5, p.y + p.h - 1, -p.facing * 0.3 + rand(-0.2, 0.2), -rand(0.1, 0.5), 0.35, groundColorAt(p.x + 8), 2, -0.01);
+    }
+
+    // ---- Camera + world generation
+    const targetCam = p.x - W * PLAYER_X_RATIO;
+    camera += (targetCam - camera) * 0.12;
+    if (camera < 0) camera = 0;
+    generateMore(camera + W * 2.5);
+
+    // ---- Score + coins
+    const meters = p.x / PX_PER_METER;
+    if (meters > maxMeters) maxMeters = meters;
+    score = Math.floor(maxMeters) + bonus;
+    run.timeAcc += STEP;
+    while (run.timeAcc >= 1 / COINS_PER_SECOND) { run.timeAcc -= 1 / COINS_PER_SECOND; earn(1); }
+
+    // ---- Zone banner
+    const zone = Math.floor((p.x + 8) / BIOME_LEN);
+    if (zone !== world.bannerZone) {
+      world.bannerZone = zone;
+      world.banner = { title: BIOMES[biomeAtX(p.x + 8)].name, sub: "ZONE " + (zone + 1), t: 3, color: PAL.hud };
+    }
+
+    // ---- Spawning
+    if (maxMeters >= world.nextSpawnM) {
+      spawnWave();
+      const d = diffAt(maxMeters);
+      world.nextSpawnM += lerp(11, 5.5, Math.min(1, d)) * rand(0.75, 1.25);
+    }
+    for (const z of world.graveZones) {
+      if (!z.triggered && p.x > z.x0 - 170) {
+        z.triggered = true;
+        const d = diffAt(maxMeters);
+        let n = 0;
+        for (const gx of z.xs) {
+          if (n === 0 || Math.random() < 0.45 + d * 0.35) {
+            spawnRiserAt(gx, Math.random() < 0.3 + d * 0.3 ? "runner" : "walker", 0.25 * n);
+            n++;
+          }
+        }
+      }
+    }
+
+    // ---- Shooting
+    if (SHOOT() && p.shootCd <= 0) {
+      const rapid = p.power && p.power.kind === "rapid";
+      p.shootCd = rapid ? 0.08 : 0.2;
+      p.muzzle = 0.06;
+      const bx = p.x + (p.facing > 0 ? p.w + 4 : -4), by = p.y + 11;
+      fireBullet(bx, by, p.facing, 0);
+      if (p.power && p.power.kind === "spread") { fireBullet(bx, by, p.facing, -0.9); fireBullet(bx, by, p.facing, 0.9); }
+      addParticle(bx + p.facing * 3, by, p.facing * 0.6, -0.3, 0.15, PAL.sunHi, 2, 0);
+    }
+
+    updateWorldActors();
+
+    // ---- Pickups
+    for (const pk of world.pickups) {
+      if (pk.taken) continue;
+      if (Math.abs(pk.x - (p.x + 8)) < 10 && Math.abs(pk.y - (p.y + 11)) < 15) collectPickup(pk);
+    }
+    if (frameId % 120 === 0) world.pickups = world.pickups.filter((pk) => !pk.taken && pk.x > camera - 800);
+  }
+
+  function collectPickup(pk) {
+    pk.taken = true;
+    const p = player;
+    if (pk.kind === "nugget") {
+      bonus += 5;
+      earn(1, pk.x, pk.y - 6);
+      burst(pk.x, pk.y, 6, [PAL.gold, PAL.goldHi], 2, 0.1, 0.4);
+      return;
+    }
+    burst(pk.x, pk.y, 14, [POWER_COLORS[pk.kind], "#ffffff"], 3, 0.05, 0.6);
+    if (pk.kind === "shield") { p.shield = true; addPopup(pk.x, pk.y - 8, "SHIELD!", "#80ffb0"); }
+    else {
+      p.power = { kind: pk.kind, t: 9, max: 9 };
+      addPopup(pk.x, pk.y - 8, pk.kind === "rapid" ? "RAPID FIRE!" : "TRIPLE SHOT!", POWER_COLORS[pk.kind]);
+    }
+  }
+  const POWER_COLORS = { rapid: "#ff8a30", spread: "#40c8ff", shield: "#60ff90" };
+
+  // =========================================================================
+  // Enemies
+  // =========================================================================
+  const OUTFITS = [
+    { cloth: "#6a5a3a", clothSh: "#443824", shirt: "#7a4030", shirtSh: "#4a2418" },
+    { cloth: "#4a5a4a", clothSh: "#2c382c", shirt: "#3a4a5a", shirtSh: "#22303a" },
+    { cloth: "#7a3a3a", clothSh: "#4a2222", shirt: "#5a5a6a", shirtSh: "#3a3a44" },
+  ];
+  const ENEMY_COINS = { walker: 1, runner: 1, spitter: 1, buzzard: 1, giant: 5 };
+  const ENEMY_POINTS = { walker: 10, runner: 15, spitter: 20, buzzard: 20, giant: 60 };
+  const CAUSES = {
+    walker: "EATEN BY A WALKER", runner: "CAUGHT BY A RUNNER", spitter: "CLAWED BY A SPITTER",
+    buzzard: "PECKED BY A BUZZARD", giant: "CRUSHED BY A GIANT",
+  };
+
+  function makeEnemy(type, x, y) {
+    const d = diffAt(maxMeters);
+    const o = OUTFITS[Math.floor(Math.random() * 3)];
+    const e = {
+      type, x, y, w: 16, h: 24, vx: 0, vy: 0, onGround: false, onQuick: false, sink: 0,
+      hp: 1, maxHp: 1, speed: 0.45 + Math.min(d, 1.5) * 0.55 + Math.random() * 0.2,
+      dead: false, fade: 1, collapse: 0, deathVx: 0, fallDir: 1, bob: Math.random() * 6.28,
+      facing: -1, flash: 0, t: 0, rise: 1, dirT: 0, knock: 0, lunge: 0, lungeCd: 0.6,
+      spitT: 1.2, spitAnim: 0, flap: Math.random() * 6, state: "", attackT: 2, side: 1,
+      cloth: o.cloth, clothSh: o.clothSh, shirt: o.shirt, shirtSh: o.shirtSh,
+      skinTone: Math.random() < 0.5 ? PAL.zSkin : PAL.zSkinSh,
+      ripArm: Math.random() < 0.6, ripLeg: Math.random() < 0.6, stompT: 0,
+    };
+    if (type === "runner") {
+      e.speed = 1.2 + Math.min(d, 1.5) * 0.4 + Math.random() * 0.15;
+      e.skinTone = "#7a8a5a"; e.shirt = "#7a8a5a"; e.shirtSh = "#5a6a40"; e.ripArm = true;
+    } else if (type === "spitter") {
+      e.speed = 0.4; e.skinTone = "#8a9a40"; e.shirt = "#5a4a30"; e.shirtSh = "#3a2e1e";
+    } else if (type === "giant") {
+      // 3x scale: too tall to jump over, slow, tanky.
+      e.w = 40; e.h = 72; e.hp = e.maxHp = 12;
+      e.speed = 0.3 + Math.min(d, 1.5) * 0.12;
+      e.skinTone = "#4e6040"; e.cloth = "#3a4a6a"; e.clothSh = "#26304a"; e.shirt = "#5a4636"; e.shirtSh = "#3a2c22";
+    } else if (type === "buzzard") {
+      e.w = 16; e.h = 10; e.state = "glide"; e.attackT = rand(1.2, 2.4) - Math.min(0.8, d * 0.4);
+    }
+    return e;
+  }
+
+  function pickEnemyType(m, d) {
+    const w = { walker: 1 };
+    if (m > 70) w.runner = 0.35 + d * 0.45;
+    if (m > 170) w.spitter = 0.25 + d * 0.2;
+    if (m > 240) w.buzzard = 0.25 + d * 0.25;
+    return weighted(w, Math.random);
+  }
+
+  function findGroundX(x, dir) {
+    for (let k = 0; k < 60; k++) {
+      const xx = x + dir * k * 4;
+      if (terrainTop(xx, xx + 16) < PIT) return xx;
+    }
+    return null;
+  }
+
+  function spawnAt(type, x, facing) {
+    const gx = findGroundX(x, facing < 0 ? 1 : -1);
+    if (gx === null) return;
+    const e = makeEnemy(type, gx, 0);
+    e.y = surfaceY(gx + 2, gx + e.w - 2) - e.h;
+    e.facing = facing;
+    world.enemies.push(e);
+  }
+
+  function spawnRiserAt(x, type, delay) {
+    const g = terrainTop(x - 2, x + 18);
+    if (g >= PIT) return false;
+    const e = makeEnemy(type, x, g - 24);
+    e.rise = -delay;
+    e.facing = player.x < x ? -1 : 1;
+    world.enemies.push(e);
+    return true;
+  }
+
+  function spawnRiser(type) {
+    for (let tries = 0; tries < 6; tries++) {
+      const x = player.x + rand(110, 240);
+      const t0 = terrainTop(x, x + 16);
+      if (t0 >= PIT || isQuickAt(x + 8) || solidAt(x - 4, x + 20)) continue;
+      if (Math.abs(terrainTop(x - 4, x - 2) - t0) > 4 || Math.abs(terrainTop(x + 18, x + 20) - t0) > 4) continue;
+      return spawnRiserAt(x, type, 0);
+    }
+    return false;
+  }
+
+  function spawnBuzzard() {
+    const e = makeEnemy("buzzard", camera + W + 20, rand(30, 70));
+    e.vx = -1.5;
+    world.enemies.push(e);
+  }
+
+  function spawnWave() {
+    const m = maxMeters, d = diffAt(m);
+    // Random giant: rare, one at a time, from ~120 m on.
+    if (m > 120 && Math.random() < 0.1 + Math.min(1, d) * 0.1 && !world.enemies.some((e) => e.type === "giant" && !e.dead)) {
+      spawnAt("giant", camera + W + 20, -1);
+      world.banner = { title: "GIANT INCOMING!", sub: "TOO TALL TO JUMP - SHOOT IT DOWN", t: 2.2, color: "#ff9a6a" };
+      return;
+    }
+    const alive = world.enemies.filter((e) => !e.dead);
+    if (alive.length >= 9) return;
+    const buzzards = alive.filter((e) => e.type === "buzzard").length;
+    let n = 1;
+    if (Math.random() < Math.min(0.85, d * 0.9)) n++;
+    if (Math.random() < (d - 0.7) * 0.6) n++;
+    for (let i = 0; i < n; i++) {
+      let type = pickEnemyType(m, d);
+      if (type === "buzzard" && buzzards >= 2) type = "walker";
+      if (type === "buzzard") { spawnBuzzard(); continue; }
+      const r = Math.random();
+      if (m > 30 && r < 0.3 && spawnRiser(type)) continue;
+      if (m > 220 && r > 0.85) { spawnAt(type, camera - 24, 1); continue; }
+      spawnAt(type, camera + W + 12 + i * 22, -1);
+    }
+  }
+
+  function hitEnemy(e, dmg, dir) {
+    if (e.dead) return;
+    e.hp -= dmg;
+    e.flash = 0.08;
+    const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+    if (e.hp <= 0) { killEnemy(e, dir); return; }
+    e.knock = e.type === "giant" ? dir * 0.25 : dir * 1.8;
+    burst(cx - dir * e.w * 0.3, cy - 6, 5, [PAL.blood, PAL.bloodDk, e.skinTone], 2.4, 0.2, 0.4);
+  }
+
+  function killEnemy(e, dir) {
     if (e.dead) return;
     e.dead = true;
     e.fade = 1;
-    e.deathVx = -e.facing * 1.2;
+    e.deathVx = dir * (e.type === "giant" ? 0.4 : 1.2);
+    e.fallDir = dir || 1;
     e.collapse = 0;
+    e.vy = 0;
+    kills++;
+    bonus += ENEMY_POINTS[e.type];
+    const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+    earn(ENEMY_COINS[e.type], cx, e.y - 4);
+    const big = e.type === "giant";
+    burst(cx, cy, big ? 30 : 12, [PAL.blood, PAL.bloodDk, e.skinTone, PAL.zRibs], big ? 5 : 3.2, 0.2, 0.7);
+    shake = Math.max(shake, big ? 6 : 1.5);
   }
 
-  function updateAmbient(dt) {
-    for (const c of world.clouds) {
-      c.x += c.speed;
-      if (c.x > 1700) c.x = -200;
-    }
-    for (const b of world.birds) {
-      b.x -= b.speed;
-      b.flap += dt * 8;
-      if (b.x < -40) b.x = 1600;
-    }
-    for (const p of world.particles) {
-      p.x += p.vx; p.y += p.vy; p.vy += 0.2; p.life -= dt;
-    }
-    world.particles = world.particles.filter((p) => p.life > 0);
-  }
-
-  function spawnHitParticles(x, y, color) {
-    const colors = Array.isArray(color) ? color : [color];
-    for (let i = 0; i < 12; i++) {
-      world.particles.push({
-        x, y,
-        vx: (Math.random() - 0.5) * 3.2,
-        vy: (Math.random() - 0.9) * 3.2,
-        life: 0.45 + Math.random() * 0.35,
-        color: colors[i % colors.length],
-      });
+  function contactCheck(e, ey) {
+    if (game.state !== "play") return;
+    const p = player;
+    const inset = e.type === "giant" ? 4 : 2;
+    if (rectsOverlap(p.x + 3, p.y + 3, p.w - 6, p.h - 4, e.x + inset, ey + 2, e.w - inset * 2, e.h - 2)) {
+      hurtPlayer(CAUSES[e.type], e.x + e.w / 2);
     }
   }
 
-  function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
-    return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
-  }
-
-  // ---- Rendering ----------------------------------------------------------
-  function render() {
-    drawSky();
-    drawClouds();
-    drawBirds();
-    drawDunes();
-    drawTerrain();
-    drawEnemies();
-    drawBullets();
-    drawPlayer();
-    drawParticles();
-    drawHUD();
-    if (player.dead) drawDeath();
-    drawScanlines();
-  }
-
-  // Banded, blocky NES-style sky (no smooth gradient)
-  function drawSky() {
-    const bands = [
-      [PAL.skyTop, 0.0, 0.42],
-      [PAL.skyMid, 0.42, 0.66],
-      [PAL.skyLow, 0.66, 1.0],
-    ];
-    for (const [col, a, b] of bands) {
-      ctx.fillStyle = col;
-      ctx.fillRect(0, Math.floor(H * a), W, Math.ceil(H * b) - Math.floor(H * a));
+  function updateWalker(e) {
+    e.t += STEP;
+    if (e.flash > 0) e.flash -= STEP;
+    if (e.dead) {
+      e.fade -= STEP * (e.type === "giant" ? 0.7 : 1.2);
+      e.x += e.deathVx; e.deathVx *= 0.85; e.collapse += STEP * (e.type === "giant" ? 2 : 4);
+      return;
     }
-    // Blocky sun
-    const sunX = Math.round(W * 0.74), sunY = 52;
-    ctx.fillStyle = PAL.sunHi;
-    ctx.fillRect(sunX - 14, sunY - 14, 28, 28);
-    ctx.fillStyle = PAL.sun;
-    ctx.fillRect(sunX - 12, sunY - 12, 24, 24);
-    // horizontal notches for retro sun
-    ctx.fillStyle = PAL.skyMid;
-    for (let i = 0; i < 3; i++) ctx.fillRect(sunX - 12, sunY + 4 + i * 5, 24, 2);
-  }
-
-  function drawClouds() {
-    for (const c of world.clouds) {
-      const x = c.x - camera * 0.3;
-      const wrapped = mod(x, W + 200) - 100;
-      drawCloud(wrapped, c.y, c.s);
+    if (e.rise < 1) {
+      e.rise += STEP / 0.9;
+      if (e.rise > 0 && frameId % 3 === 0) addParticle(e.x + 8 + rand(-6, 6), e.y + e.h, rand(-1, 1), -rand(1, 2.5), 0.4, groundColorAt(e.x + 8), 2, 0.2);
+      if (e.rise > 0.6) contactCheck(e, e.y + (1 - e.rise) * (e.h + 2));
+      return;
     }
-  }
-  // Pixel-block cloud built from squares, not circles
-  function drawCloud(x, y, s) {
-    ctx.fillStyle = PAL.cloud;
-    const cells = [
-      [0, 1, 1], [1, 1, 1], [2, 1, 1], [3, 1, 1],
-      [-1, 1, 1], [4, 1, 1],
-      [0, 0, 1], [1, 0, 1], [2, 0, 1], [3, 0, 1],
-      [1, 2, 1], [2, 2, 1],
-    ];
-    const u = 4 * s;
-    for (const [cx, cy] of cells) {
-      ctx.fillRect(Math.round(x + cx * u), Math.round(y + cy * u), Math.ceil(u), Math.ceil(u));
-    }
-    ctx.fillStyle = PAL.cloudSh;
-    ctx.fillRect(Math.round(x - u), Math.round(y + 2 * u), Math.ceil(u * 4), 2);
-  }
-
-  function drawBirds() {
-    ctx.strokeStyle = "rgba(60,40,30,0.7)";
-    ctx.lineWidth = 1;
-    for (const b of world.birds) {
-      const x = b.x - camera * 0.4;
-      const wrapped = mod(x, W + 80) - 40;
-      const wing = Math.sin(b.flap) * 4;
-      ctx.beginPath();
-      ctx.moveTo(wrapped - 5, b.y + wing);
-      ctx.lineTo(wrapped, b.y);
-      ctx.lineTo(wrapped + 5, b.y + wing);
-      ctx.stroke();
-    }
-  }
-
-  function drawDunes() {
-    // Parallax far dunes, stepped for a retro silhouette
-    for (let layer = 0; layer < 2; layer++) {
-      const off = camera * (0.15 + layer * 0.1);
-      const baseY = GROUND_Y - 34 + layer * 16;
-      ctx.fillStyle = layer === 0 ? PAL.duneFar : PAL.duneNear;
-      ctx.beginPath();
-      ctx.moveTo(0, H);
-      for (let x = 0; x <= W; x += 8) {
-        const y = Math.round(baseY + Math.sin((x + off) * 0.012 + layer) * 16);
-        ctx.lineTo(x, y);
-      }
-      ctx.lineTo(W, H);
-      ctx.closePath();
-      ctx.fill();
-    }
-  }
-
-  function drawTerrain() {
-    const startX = Math.floor(camera) - 4;
-    const endX = camera + W + 4;
-
-    // Main ground fill
-    ctx.beginPath();
-    ctx.moveTo(startX - camera, H);
-    for (let x = startX; x <= endX; x += 4) {
-      ctx.lineTo(x - camera, groundHeightAt(x));
-    }
-    ctx.lineTo(endX - camera, H);
-    ctx.closePath();
-    ctx.fillStyle = PAL.sand;
-    ctx.fill();
-
-    // Crisp sand highlight line on top
-    ctx.strokeStyle = PAL.sandHi;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    for (let x = startX; x <= endX; x += 4) {
-      const sx = Math.round(x - camera), sy = Math.round(groundHeightAt(x));
-      if (x === startX) ctx.moveTo(sx, sy);
-      else ctx.lineTo(sx, sy);
-    }
-    ctx.stroke();
-
-    // Sand texture speckles (deterministic by world x)
-    ctx.fillStyle = PAL.sandSh;
-    for (let x = Math.floor(camera / 8) * 8; x < endX; x += 8) {
-      const sy = groundHeightAt(x) + 6;
-      if (sy < H) {
-        ctx.fillRect(Math.round(x - camera), Math.round(sy), 2, 2);
-        ctx.fillRect(Math.round(x - camera + 4), Math.round(sy + 6), 2, 2);
+    const d = diffAt(maxMeters);
+    e.bob += e.type === "runner" ? 0.2 : e.type === "giant" ? 0.06 : 0.1;
+    const dx = (player.x + player.w / 2) - (e.x + e.w / 2);
+    e.dirT -= STEP;
+    if (e.dirT <= 0 && e.onGround) { e.facing = dx >= 0 ? 1 : -1; e.dirT = 0.35 + Math.random() * 0.5; }
+    let spd = e.speed;
+    if (e.onGround && e.onQuick) spd *= 0.45;
+    if (e.type === "spitter") {
+      e.spitAnim -= STEP;
+      const adx = Math.abs(dx);
+      const onScreen = e.x > camera - 10 && e.x < camera + W - 6;
+      if (onScreen && adx < 190 && adx > 50 && game.state === "play") {
+        spd = 0; e.facing = dx >= 0 ? 1 : -1;
+        e.spitT -= STEP;
+        if (e.spitT <= 0) { spit(e); e.spitT = lerp(2.6, 1.4, Math.min(1, d)) * rand(0.8, 1.2); }
       }
     }
-
-    // Buildings (retro brick with windows)
-    for (const s of world.segments) {
-      const b = s.building;
-      if (!b) continue;
-      const sx = Math.round(b.x - camera);
-      if (sx + b.w < 0 || sx > W) continue;
-      const top = Math.round(s.height - b.h);
-      ctx.fillStyle = PAL.brick;
-      ctx.fillRect(sx, top, b.w, b.h);
-      ctx.fillStyle = PAL.brickSh;
-      ctx.fillRect(sx + b.w - 5, top, 5, b.h);
-      ctx.fillStyle = PAL.brickWin;
-      for (let wy = top + 5; wy < top + b.h - 5; wy += 9) {
-        for (let wx = sx + 4; wx < sx + b.w - 5; wx += 8) {
-          ctx.fillRect(wx, wy, 4, 5);
+    if (e.type === "runner") {
+      e.lungeCd -= STEP; e.lunge -= STEP;
+      if (e.onGround && e.lungeCd <= 0 && Math.abs(dx) < 90 && Math.abs(dx) > 24 && Math.sign(dx) === e.facing) {
+        e.vy = -5.2; e.onGround = false; e.lunge = 0.45; e.lungeCd = 1.8;
+      }
+      if (e.lunge > 0) spd *= 1.45;
+    }
+    if (e.type === "giant") {
+      // Heavy footsteps shake the screen when it's nearby.
+      const step = Math.floor(e.bob / Math.PI);
+      if (step !== e.stompT) {
+        e.stompT = step;
+        if (Math.abs(dx) < 260 && e.onGround) {
+          shake = Math.max(shake, 1.6);
+          burst(e.x + (step % 2 ? 8 : e.w - 8), e.y + e.h, 4, [groundColorAt(e.x + 8)], 2, 0.05, 0.4, 2, 0.4);
         }
       }
-      // broken roof edge
+    }
+    e.knock *= 0.85;
+    e.vx = e.facing * spd + e.knock;
+    moveBody(e, GRAVITY);
+    if (e.onGround && e.onQuick) e.sink = Math.min(8, e.sink + 0.08); else e.sink = 0;
+    if (e.hitWall && e.onGround) {
+      const maxClimb = e.type === "giant" ? 14 : 46;
+      if (e.wallH <= maxClimb) { e.vy = -Math.sqrt(2 * GRAVITY * (e.wallH + 8)); e.onGround = false; }
+      else { e.facing = -e.facing; e.dirT = 1.5; }
+    }
+    if (e.y > H + 30) { e.remove = true; return; }
+    if (e.x < camera - 220 || e.x > camera + W + 420) { e.remove = true; return; }
+    e.offT = e.x + e.w < camera - 10 ? (e.offT || 0) + STEP : 0;
+    if (e.offT > 2.5) { e.remove = true; return; }
+    contactCheck(e, e.y);
+  }
+
+  function spit(e) {
+    const sx = e.x + e.w / 2 + e.facing * 6, sy = e.y + 6;
+    const tx = player.x + player.w / 2 + player.vx * 18, ty = player.y + 8;
+    const T = clamp(Math.abs(tx - sx) / 3, 30, 60);
+    const g = 0.2;
+    world.globs.push({ x: sx, y: sy, vx: (tx - sx) / T, vy: (ty - sy - 0.5 * g * T * T) / T, g, life: 4, dead: false });
+    e.spitAnim = 0.3;
+  }
+
+  function updateBuzzard(e) {
+    e.t += STEP;
+    if (e.flash > 0) e.flash -= STEP;
+    if (e.dead) {
+      e.vy += 0.25; e.y += e.vy; e.x += e.deathVx; e.fade -= STEP * 0.8;
+      return;
+    }
+    const d = diffAt(maxMeters);
+    e.flap += e.state === "dive" ? 0.12 : 0.3;
+    const px = player.x + 8, py = player.y + 8;
+    if (e.state === "glide") {
+      const tx = px + 60 * e.side, ty = 40 + Math.sin(e.t * 2) * 10;
+      e.vx = clamp(e.vx + clamp((tx - e.x) * 0.004, -0.15, 0.15), -2.4, 2.4);
+      e.vy = (ty - e.y) * 0.05;
+      e.attackT -= STEP;
+      if (e.attackT <= 0 && Math.abs(e.x - px) < 140 && e.x > camera && e.x < camera + W && game.state === "play") {
+        e.state = "dive";
+        e.dives = (e.dives || 0) + 1;
+        const dx = px - (e.x + 8), dy = py - (e.y + 5);
+        const L = Math.hypot(dx, dy) || 1, sp = 3.2 + Math.min(1, d) * 0.8;
+        e.vx = (dx / L) * sp; e.vy = (dy / L) * sp; e.t = 0;
+      }
+    } else if (e.state === "dive") {
+      if (e.t > 1.4 || e.y + e.h > terrainTop(e.x, e.x + e.w) - 2 || e.y > py + 24) { e.state = "climb"; e.vy = -2.2; e.t = 0; }
+    } else if (e.state === "leave") {
+      e.vx = clamp(e.vx + 0.08, -3, 3); e.vy = -0.8;
+      if (e.y < -30) e.remove = true;
+    } else {
+      e.vy = Math.max(e.vy - 0.02, -2.6); e.vx *= 0.98;
+      if (e.y < 50 && (e.dives || 0) >= 3) { e.state = "leave"; }
+      else if (e.y < 50) { e.state = "glide"; e.attackT = rand(1.4, 2.6) - Math.min(0.8, d * 0.4); e.side = Math.random() < 0.5 ? -1 : 1; }
+    }
+    e.x += e.vx; e.y += e.vy;
+    e.facing = e.vx >= 0 ? 1 : -1;
+    if (e.x < camera - 220 || e.x > camera + W + 420) { e.remove = true; return; }
+    contactCheck(e, e.y);
+  }
+
+  function updateWorldActors() {
+    for (const e of world.enemies) {
+      if (e.type === "buzzard") updateBuzzard(e); else updateWalker(e);
+    }
+    world.enemies = world.enemies.filter((e) => !e.remove && (!e.dead || e.fade > 0) && e.y < H + 60);
+    updateBullets();
+    updateGlobs();
+    // Crumbling planks
+    for (const s of world.crumbling) {
+      s.timer += STEP;
+      if (s.timer > 0.42 && !s.gone) { s.gone = true; s.falling = true; }
+      if (s.falling) { s.vy += 0.4; s.y += s.vy; }
+    }
+    world.crumbling = world.crumbling.filter((s) => s.y < H + 30);
+    // Barrel chain reactions
+    for (const f of world.fuses) { f.t -= STEP; if (f.t <= 0) detonate(f.s); }
+    world.fuses = world.fuses.filter((f) => f.t > 0);
+    for (const ex of world.explosions) ex.t += STEP;
+    world.explosions = world.explosions.filter((ex) => ex.t < 0.45);
+  }
+
+  function updateBullets() {
+    for (const b of world.bullets) {
+      for (let sub = 0; sub < 2 && b.life > 0; sub++) {
+        b.x += b.vx / 2; b.y += b.vy / 2;
+        for (const e of world.enemies) {
+          if (e.dead || e.rise < 0.4) continue;
+          const ey = e.y + (e.rise < 1 ? (1 - e.rise) * (e.h + 2) : 0);
+          if (rectsOverlap(b.x - 3, b.y - 1, 6, 3, e.x, ey, e.w, e.h)) {
+            hitEnemy(e, 1, Math.sign(b.vx));
+            b.life = 0;
+            break;
+          }
+        }
+        if (b.life <= 0) break;
+        for (const g of world.globs) {
+          if (!g.dead && Math.abs(g.x - b.x) < 5 && Math.abs(g.y - b.y) < 5) {
+            g.dead = true; b.life = 0;
+            burst(g.x, g.y, 8, [PAL.acid, PAL.acidHi, PAL.acidDk], 2.5, 0.15, 0.4);
+            addPopup(g.x, g.y - 6, "+2", PAL.acidHi);
+            bonus += 2;
+          }
+        }
+        if (b.life <= 0) break;
+        if (b.y >= terrainTop(b.x, b.x)) {
+          b.life = 0;
+          burst(b.x, b.y - 1, 5, [PAL.sunHi, groundColorAt(b.x)], 2, 0.15, 0.3, 1);
+          break;
+        }
+        for (const s of solidsNear(b.x, b.x)) {
+          if (s.gone || s.oneWay) continue;
+          if (b.x >= s.x && b.x < s.x + s.w && b.y >= s.y && b.y < s.y + s.h) {
+            if (s.kind === "barrel") detonate(s);
+            else burst(b.x - Math.sign(b.vx) * 2, b.y, 5, [PAL.sunHi, PAL.sun, "#ffffff"], 2, 0.15, 0.25, 1);
+            b.life = 0;
+            break;
+          }
+        }
+      }
+      b.life -= STEP;
+    }
+    world.bullets = world.bullets.filter((b) => b.life > 0);
+  }
+
+  function updateGlobs() {
+    const p = player;
+    for (const g of world.globs) {
+      g.vy += g.g; g.x += g.vx; g.y += g.vy; g.life -= STEP;
+      if (frameId % 3 === 0) addParticle(g.x, g.y, 0, 0, 0.3, PAL.acidDk, 1, 0.05);
+      let hit = g.y >= terrainTop(g.x, g.x);
+      if (!hit) for (const s of solidsNear(g.x, g.x)) {
+        if (!s.gone && !s.oneWay && g.x >= s.x && g.x < s.x + s.w && g.y >= s.y && g.y < s.y + s.h) { hit = true; break; }
+      }
+      if (hit) { g.dead = true; burst(g.x, g.y - 2, 8, [PAL.acid, PAL.acidHi, PAL.acidDk], 2.2, 0.15, 0.5); continue; }
+      if (game.state === "play" && rectsOverlap(g.x - 2, g.y - 2, 4, 4, p.x + 3, p.y + 3, p.w - 6, p.h - 4)) {
+        g.dead = true; hurtPlayer("MELTED BY ACID SPIT", g.x);
+      }
+      if (g.y > H + 20 || g.life <= 0) g.dead = true;
+    }
+    world.globs = world.globs.filter((g) => !g.dead);
+  }
+
+  function updateAmbient() {
+    for (const c of world.clouds) c.x += c.speed;
+    for (const b of world.birds) { b.x -= b.speed; b.flap += STEP * 8; if (b.x < -40) b.x = 1600; }
+    for (const p of world.particles) { p.x += p.vx; p.y += p.vy; p.vy += p.grav; p.life -= STEP; }
+    world.particles = world.particles.filter((p) => p.life > 0);
+    for (const pp of world.popups) pp.t += STEP;
+    world.popups = world.popups.filter((pp) => pp.t < 1.1);
+    if (world.banner) { world.banner.t -= STEP; if (world.banner.t <= 0) world.banner = null; }
+    shake *= 0.86;
+    if (shake < 0.2) shake = 0;
+
+    // Tumbleweeds blow through the open zones.
+    const bi = biomeAtX(camera + W / 2);
+    world.tumbleT -= STEP;
+    if (world.tumbleT <= 0 && (bi === 0 || bi === 2) && game.state !== "title") {
+      world.tumbleT = rand(3, 7);
+      const x = camera + W + 16;
+      const g = terrainTop(x - 4, x + 4);
+      if (g < PIT) world.tumbleweeds.push({ x, y: g - 6, vx: -rand(1.1, 2), vy: 0, rot: 0 });
+    }
+    for (const t of world.tumbleweeds) {
+      t.x += t.vx; t.vy += 0.3; t.y += t.vy; t.rot += t.vx * 0.2;
+      const g = terrainTop(t.x - 4, t.x + 4);
+      if (g < PIT && t.y > g - 5) { t.y = g - 5; t.vy = -Math.abs(t.vy) * 0.45 - (Math.random() < 0.06 ? 2.6 : 0); }
+    }
+    world.tumbleweeds = world.tumbleweeds.filter((t) => t.x > camera - 40 && t.y < H + 20);
+
+    // Persist the wallet every so often.
+    walletSaveT -= STEP;
+    if (walletSaveT <= 0) { walletSaveT = 2; saveWallet(); }
+  }
+
+  // =========================================================================
+  // Main step (fixed 60 Hz)
+  // =========================================================================
+  function step() {
+    frameId++;
+    time += STEP;
+    const anyKey = Object.keys(pressed).some((k) => pressed[k]);
+    if (game.state === "title") {
+      if (pressed["c"]) scanlines = !scanlines;
+      else if (anyKey) startRun();
+      else { player.walkFrame += STEP * 0.5; updateAmbient(); }
+    } else if (game.state === "play") {
+      if (pressed["c"]) scanlines = !scanlines;
+      if (pressed["p"] || pressed["escape"] || pressed["enter"]) game.paused = !game.paused;
+      if (!game.paused) { updatePlay(); updateAmbient(); }
+    } else if (game.state === "dying") {
+      updateDying(); updateWorldActors(); updateAmbient();
+    } else if (game.state === "dead") {
+      game.deathT += STEP;
+      if ((pressed["r"] || pressed["enter"]) && game.deathT > 0.4) startRun();
+      else { updateWorldActors(); updateAmbient(); }
+    }
+    for (const k in pressed) pressed[k] = false;
+  }
+
+  // =========================================================================
+  // Rendering: background (sky, parallax)
+  // =========================================================================
+  let todCache = null, skyKey = -1;
+  function getTod(m) {
+    const p = Math.max(0, m) / TOD_PHASE_M;
+    const pi = Math.floor(p);
+    const i = pi % TOD.length, j = (i + 1) % TOD.length;
+    const t = Math.round(smooth((p - pi - 0.55) / 0.45) * 12) / 12;
+    const key = i * 100 + Math.round(t * 12);
+    if (todCache && todCache.key === key) return todCache;
+    const A = TODC[i], B = TODC[j];
+    const mx = (a, b) => mixArr(a, b, t);
+    const sky = A.sky.map((c, k) => mx(c, B.sky[k]));
+    const far = mx(A.far, B.far), mid = mx(A.mid, B.mid), near = mx(A.near, B.near);
+    todCache = {
+      key,
+      sky: sky.map(rgb),
+      far: rgb(far), farHi: rgb(mixArr(far, sky[4], 0.35)),
+      mid: rgb(mid), midHi: rgb(mixArr(mid, sky[4], 0.25)), midDk: rgb(mixArr(mid, [0, 0, 0], 0.3)),
+      near: rgb(near), nearHi: rgb(mx(A.nearHi, B.nearHi)),
+      cloud: rgb(mx(A.cloud, B.cloud)), cloudSh: rgb(mx(A.cloudSh, B.cloudSh)),
+      bird: rgb(mixArr(far, [0, 0, 0], 0.55)),
+      sunY: lerp(A.sunY, B.sunY, t), sun: lerp(A.sun, B.sun, t), moon: lerp(A.moon, B.moon, t),
+      stars: lerp(A.stars, B.stars, t),
+      shade: A.shade.map((v, k) => lerp(v, B.shade[k], t)),
+      notch: rgb(sky[3]),
+    };
+    return todCache;
+  }
+
+  const SKY_BANDS = [0, 46, 82, 112, 138, H];
+  function renderSky(tod) {
+    const c = skyCtx;
+    for (let k = 0; k < 5; k++) { c.fillStyle = tod.sky[k]; c.fillRect(0, SKY_BANDS[k], W, SKY_BANDS[k + 1] - SKY_BANDS[k]); }
+    // NES-style dithered band edges
+    for (let k = 1; k < 5; k++) {
+      const y0 = SKY_BANDS[k];
+      c.fillStyle = tod.sky[k];
+      for (let r = 4; r >= 1; r--) {
+        const y = y0 - r, stepX = r > 2 ? 4 : 2;
+        for (let x = (y & 1) * (stepX / 2); x < W; x += stepX) c.fillRect(x, y, 1, 1);
+      }
+      c.fillStyle = tod.sky[k - 1];
+      for (let r = 0; r < 2; r++) {
+        const y = y0 + r;
+        for (let x = (y & 1) * 2; x < W; x += 4) c.fillRect(x, y, 1, 1);
+      }
+    }
+  }
+
+  function pixelDisc(cx, cy, R, color) {
+    ctx.fillStyle = color;
+    for (let r = -R; r < R; r++) {
+      const half = Math.round(Math.sqrt(R * R - (r + 0.5) * (r + 0.5)));
+      ctx.fillRect(cx - half, cy + r, half * 2, 1);
+    }
+  }
+
+  function drawBackground(tod) {
+    if (skyKey !== tod.key) { renderSky(tod); skyKey = tod.key; }
+    ctx.drawImage(skyCv, 0, 0);
+
+    // Stars
+    if (tod.stars > 0.05) {
+      for (const s of world.stars) {
+        const a = tod.stars * (0.55 + 0.45 * Math.sin(time * 2 + s.p));
+        ctx.globalAlpha = clamp(a, 0, 1);
+        const x = Math.round(mod(s.x - camera * 0.02, W));
+        fill(x, Math.round(s.y), 1, 1, "#fff8e0");
+        if (s.b > 0.9) { fill(x - 1, Math.round(s.y), 3, 1, "#fff8e0"); fill(x, Math.round(s.y) - 1, 1, 3, "#fff8e0"); }
+      }
+      ctx.globalAlpha = 1;
+    }
+    // Moon
+    if (tod.moon > 0.05) {
+      ctx.globalAlpha = clamp(tod.moon, 0, 1);
+      const mx = Math.round(W * 0.6), my = Math.round(52 + (1 - tod.moon) * 50);
+      pixelDisc(mx, my, 9, "#e8e4d0");
+      fill(mx - 4, my - 3, 3, 2, "#c8c0a8"); fill(mx + 2, my + 2, 2, 2, "#c8c0a8"); fill(mx - 1, my + 4, 2, 1, "#c8c0a8");
+      ctx.globalAlpha = 1;
+    }
+    // Synthwave-notched pixel sun (sets behind the mesas)
+    if (tod.sun > 0.05) {
+      const sx = Math.round(W * 0.74), sy = Math.round(tod.sunY);
+      ctx.globalAlpha = 0.18 * tod.sun;
+      pixelDisc(sx, sy, 20, PAL.sunHi);
+      ctx.globalAlpha = clamp(tod.sun, 0, 1);
+      pixelDisc(sx, sy, 14, PAL.sunHi);
+      pixelDisc(sx, sy, 12, PAL.sun);
+      ctx.fillStyle = tod.notch;
+      for (let i = 0; i < 4; i++) ctx.fillRect(sx - 14, sy + 2 + i * 3, 28, 1 + (i > 1 ? 1 : 0));
+      ctx.globalAlpha = 1;
+    }
+    drawClouds(tod);
+
+    // Far buttes
+    const offF = camera * 0.1;
+    ctx.fillStyle = tod.far;
+    for (let x = 0; x < W; x += 2) {
+      const h = farHeight(x + offF);
+      ctx.fillRect(x, h, 2, H - h);
+    }
+    ctx.fillStyle = tod.farHi;
+    for (let x = 0; x < W; x += 2) {
+      const h = farHeight(x + offF);
+      if (farHeight(x + offF - 2) > h + 1) ctx.fillRect(x, h, 1, 6);
+      ctx.fillRect(x, h, 2, 1);
+    }
+
+    drawMidLayer(tod);
+    drawBirds(tod);
+
+    // Near dunes (stepped)
+    for (let layer = 0; layer < 2; layer++) {
+      const off = camera * (0.38 + layer * 0.12);
+      const baseY = GROUND_Y - 30 + layer * 16;
+      for (let x = 0; x < W; x += 2) {
+        const y = Math.round((baseY + Math.sin((x + off) * 0.012 + layer * 2) * 14 + Math.sin((x + off) * 0.031) * 4) / 2) * 2;
+        fill(x, y, 2, H - y, layer === 0 ? tod.near : tod.nearHi);
+        if (layer === 1) fill(x, y, 2, 1, tod.farHi);
+      }
+    }
+  }
+
+  function farHeight(wx) {
+    const n = vnoise(wx / 90 + 11.3, bgSeed);
+    const n2 = vnoise(wx / 23 + 5.1, bgSeed + 7);
+    const base = 156;
+    let h = n > 0.56 ? base - 34 - (n - 0.56) * 70 : base - 4 - n * 16;
+    h += (n2 - 0.5) * 4;
+    return Math.round(h / 2) * 2;
+  }
+
+  const MID_CELL = 40;
+  function drawMidLayer(tod) {
+    const par = 0.26;
+    const off = camera * par;
+    const k0 = Math.floor(off / MID_CELL) - 1, k1 = Math.floor((off + W) / MID_CELL) + 1;
+    const night = tod.shade[3] > 0.25;
+    for (let k = k0; k <= k1; k++) {
+      const hs = hash1(k * 31 + bgSeed);
+      if (hs < 0.35) continue;
+      const P = k * MID_CELL;
+      const bi = biomeAtX(Math.max(0, (P - W / 2) / par + W / 2));
+      const x = Math.round(P - off + hash1(k * 7 + 3) * 14);
+      const base = 196;
+      if (bi === 3) {
+        // Ruined skyline towers
+        const w = 16 + Math.floor(hash1(k * 13) * 16), h = 46 + Math.floor(hash1(k * 17) * 56);
+        const top = base - h;
+        fill(x, top, w, h, tod.mid);
+        fill(x, top, 2, h, tod.midHi);
+        const notch = Math.floor(hash1(k * 19) * w * 0.6);
+        fill(x + notch, top, Math.min(6, w - notch), 3 + Math.floor(hash1(k * 23) * 8), tod.sky[3]);
+        if (hash1(k * 29) > 0.5) fill(x + w - 4, top - 8, 1, 8, tod.mid);
+        for (let wy = top + 5; wy < base - 4; wy += 6) {
+          for (let wx = x + 3; wx < x + w - 3; wx += 5) {
+            const lit = night && hash2(k * 3 + wx, wy) > 0.82;
+            fill(wx, wy, 2, 3, lit ? "#e8b84a" : tod.midDk);
+          }
+        }
+      } else if (hs > 0.72) {
+        // Hoodoo / balanced rock spire
+        const w = 6 + Math.floor(hash1(k * 13) * 8), h = 28 + Math.floor(hash1(k * 17) * 34);
+        const top = base - h;
+        fill(x, top + 4, w, h, tod.mid);
+        fill(x - 3, top, w + 6, 5, tod.mid);
+        fill(x - 3, top, w + 6, 1, tod.midHi);
+        fill(x, top + 5, 1, h - 5, tod.midHi);
+        for (let s = top + 12; s < base; s += 10) fill(x, s, w, 1, tod.midDk);
+      } else {
+        // Low rounded mesa chunk
+        const w = 30 + Math.floor(hash1(k * 13) * 30), h = 16 + Math.floor(hash1(k * 17) * 16);
+        fill(x, base - h + 2, w, h, tod.mid);
+        fill(x + 2, base - h, w - 4, 2, tod.mid);
+        fill(x + 2, base - h, w - 4, 1, tod.midHi);
+      }
+    }
+  }
+
+  const CLOUD_SHAPES = [
+    ["..####....", ".########.", "##########", ".########."],
+    ["...###.....", "..#####.##.", ".##########", "###########", ".#########."],
+    [".###..", "######", ".####."],
+  ];
+  function drawClouds(tod) {
+    for (const c of world.clouds) {
+      const x = mod(c.x - camera * 0.08, W + 200) - 100;
+      const u = Math.max(2, Math.round(4 * c.s));
+      const shape = CLOUD_SHAPES[c.shape];
+      for (let r = 0; r < shape.length; r++) {
+        for (let q = 0; q < shape[r].length; q++) {
+          if (shape[r][q] !== "#") continue;
+          const last = r === shape.length - 1 || shape[r + 1][q] !== "#";
+          fill(Math.round(x + q * u), Math.round(c.y + r * u), u, u, last ? tod.cloudSh : tod.cloud);
+        }
+      }
+    }
+  }
+
+  function drawBirds(tod) {
+    ctx.fillStyle = tod.bird;
+    for (const b of world.birds) {
+      const x = Math.round(mod(b.x - camera * 0.4, W + 80) - 40), y = Math.round(b.y);
+      if (Math.sin(b.flap) > 0) {
+        ctx.fillRect(x - 4, y - 2, 2, 1); ctx.fillRect(x - 2, y - 1, 2, 1); ctx.fillRect(x, y, 1, 1);
+        ctx.fillRect(x + 1, y - 1, 2, 1); ctx.fillRect(x + 3, y - 2, 2, 1);
+      } else {
+        ctx.fillRect(x - 4, y + 1, 2, 1); ctx.fillRect(x - 2, y, 2, 1); ctx.fillRect(x, y, 1, 1);
+        ctx.fillRect(x + 1, y, 2, 1); ctx.fillRect(x + 3, y + 1, 2, 1);
+      }
+    }
+  }
+
+  // =========================================================================
+  // Rendering: terrain, structures, decor
+  // =========================================================================
+  function drawTerrain() {
+    const i0 = Math.floor(camR / COL) - 1, i1 = Math.ceil((camR + W) / COL) + 1;
+    for (let i = i0; i <= i1; i++) {
+      const sx = i * COL - camR;
+      const g = colH(i);
+      const bi = biomeAtCol(i);
+      const P = GPAL[bi];
+      if (g >= PIT) {
+        const lip = i >= 0 && i < world.lip.length ? world.lip[i] : GROUND_Y;
+        fill(sx, lip + 4, COL, 14, P.pit0);
+        fill(sx, lip + 18, COL, 22, P.pit1);
+        fill(sx, lip + 40, COL, H, P.pit2);
+        continue;
+      }
+      fill(sx, g, COL, 2, P.crust);
+      fill(sx, g + 2, COL, 3, P.top);
+      const wob = Math.round((vnoise(i / 18, bgSeed) - 0.5) * 6);
+      if (BIOMES[bi].strata === "abs") {
+        let y = g + 5;
+        while (y < H) {
+          const band = Math.floor((y + wob) / 9);
+          const next = (band + 1) * 9 - wob;
+          fill(sx, y, COL, Math.min(next, H) - y, P.strataAbs[mod(band, 4)]);
+          y = next;
+        }
+      } else {
+        fill(sx, g + 5, COL, H, P.base);
+        fill(sx, g + 13 + wob, COL, 3, P.band1);
+        fill(sx, g + 26 + wob, COL, 4, P.band2);
+        fill(sx, g + 38 + wob, COL, H, P.band1);
+        fill(sx, g + 52 + wob, COL, H, P.deep);
+      }
+      if ((i & 1) === 0) {
+        for (let j = 0; j < 8; j++) {
+          const py = g + 8 + j * 7;
+          if (py >= H) break;
+          const hh = hash2(i, j * 31 + g);
+          if (hh < 0.08) fill(sx, py, 2, 2, P.pebDk);
+          else if (hh > 0.955) fill(sx, py, 2, 1, P.pebLt);
+        }
+      }
+      if (hash2(i, 7) < 0.12) fill(sx + (i & 1), g - 1, 1, 1, P.crust);
+      const gl = colH(i - 1), gr = colH(i + 1);
+      if (gl > g + 3) fill(sx, g, 1, Math.min(gl, H) - g, P.rockHi);
+      if (gr > g + 3) fill(sx + COL - 1, g + 2, 1, Math.min(gr, H) - g - 2, P.deep);
+    }
+  }
+
+  function drawQuickOverlay() {
+    const i0 = Math.floor(camR / COL) - 1, i1 = Math.ceil((camR + W) / COL) + 1;
+    for (let i = i0; i <= i1; i++) {
+      if (i < 0 || i >= world.flags.length || !(world.flags[i] & FLAG_QUICK)) continue;
+      const sx = i * COL - camR, g = world.ground[i];
+      const P = GPAL[biomeAtCol(i)];
+      fill(sx, g, COL, 13, P.quick);
+      fill(sx, g, COL, 1, P.quickHi);
+      if (Math.sin(time * 3 + i * 0.7) > 0.6) fill(sx, g + 3 + ((i * 3) % 6), COL, 1, P.quickHi);
+      if (hash2(i, Math.floor(time * 2)) < 0.03) fill(sx, g - 1, 2, 1, P.quickHi);
+    }
+  }
+
+  function drawStructuresBehind() {
+    // Water tower legs, braces and ladder
+    for (const t of world.towers) {
+      const x = t.x - camR;
+      if (x > W + 80 || x < -100) continue;
+      const legTop = t.tankY + 28;
+      for (const lx of [x + 16, x + 46]) {
+        fill(lx, legTop, 2, t.h0 - legTop, PAL.woodSh);
+        fill(lx, legTop, 1, t.h0 - legTop, PAL.wood);
+      }
+      for (let k = 0; k < 30; k++) {
+        fill(x + 17 + k, legTop + 2 + Math.round(k * 0.9), 1, 1, PAL.woodSh);
+        fill(x + 46 - k, legTop + 2 + Math.round(k * 0.9), 1, 1, PAL.woodSh);
+      }
+      fill(x + 2, t.walkY, 1, t.h0 - t.walkY, PAL.woodSh);
+      fill(x + 7, t.walkY, 1, t.h0 - t.walkY, PAL.woodSh);
+      for (let y = t.walkY + 4; y < t.h0; y += 4) fill(x + 2, y, 6, 1, PAL.wood);
+    }
+    // Bridge ropes
+    ctx.fillStyle = "#5a4028";
+    for (const br of world.bridges) {
+      const x0 = br.x0 - 3 - camR, x1 = br.x1 + 3 - camR;
+      if (x1 < -10 || x0 > W + 10) continue;
+      for (let x = x0; x <= x1; x += 1) {
+        const t = (x - x0) / (x1 - x0);
+        const ry = Math.round(br.y - 13 + Math.sin(Math.PI * t) * 7);
+        ctx.fillRect(x, ry, 1, 1);
+        if ((x - x0) % 12 === 6) {
+          const plankAlive = solidsNear(x + camR, x + camR).some((s) => s.kind === "plank" && !s.gone && x + camR >= s.x && x + camR < s.x + s.w);
+          if (plankAlive) ctx.fillRect(x, ry, 1, br.y - ry);
+        }
+      }
+    }
+  }
+
+  function drawSolids() {
+    const b0 = Math.floor((camR - 80) / 128), b1 = Math.floor((camR + W + 80) / 128);
+    for (let b = b0; b <= b1; b++) {
+      const arr = world.grid.get(b);
+      if (!arr) continue;
+      for (const s of arr) {
+        if (s._f === renderId) continue;
+        s._f = renderId;
+        if (s.gone && !s.falling) continue;
+        const x = Math.round(s.x) - camR;
+        if (x > W + 4 || x + s.w < -4) continue;
+        const fn = SOLID_DRAW[s.kind];
+        if (fn) fn(s, x, Math.round(s.y));
+      }
+    }
+  }
+
+  const SOLID_DRAW = {
+    building: drawBuilding,
+    car(s, x, y) {
+      const c = s.color, cd = mixHex(c, "#000000", 0.35), w = s.w;
+      fill(x + 13, y - 6, w - 20, 7, c);
+      fill(x + 15, y - 4, 8, 4, "#24303a");
+      fill(x + 25, y - 4, w - 32, 4, "#24303a");
+      fill(x + 16, y - 4, 2, 1, "#7a9aaa");
+      fill(x + 13, y - 6, w - 20, 1, mixHex(c, "#ffffff", 0.25));
+      fill(x, y, w, 7, c);
+      fill(x, y + 5, w, 2, cd);
+      fill(x, y, w, 1, mixHex(c, "#ffffff", 0.2));
+      fill(x + 3, y + 6, 9, 5, "#1a1616"); fill(x + w - 12, y + 6, 9, 5, "#1a1616");
+      fill(x + 6, y + 7, 3, 2, "#5a5a60"); fill(x + w - 9, y + 7, 3, 2, "#5a5a60");
+      fill(x - 1, y + 2, 2, 3, PAL.metalHi); fill(x + w - 1, y + 2, 2, 2, "#a02020");
+      for (let k = 0; k < 6; k++) {
+        const hh = hash2(s.seed, k);
+        fill(x + Math.floor(hh * (w - 4)), y + 1 + Math.floor(hash2(s.seed, k + 9) * 4), 2 + (k & 1), 1 + (k % 3 === 0 ? 1 : 0), k & 1 ? PAL.rust : PAL.rustDk);
+      }
+    },
+    carTop() { /* drawn by car */ },
+    bus(s, x, y) {
+      const w = s.w, h = s.h, c = "#c8a040", cd = "#8a6a28";
+      fill(x, y + 1, w, h - 1, c);
+      fill(x + 1, y, w - 2, 1, c);
+      fill(x, y + 1, w, 1, "#e8c060");
+      for (let k = 0; k < 6; k++) fill(x + 8 + k * 10, y + 4, 7, 6, "#24303a");
+      fill(x + 1, y + 4, 5, 7, "#24303a");
+      fill(x + 9, y + 4, 2, 1, "#7a9aaa");
+      fill(x, y + 12, w, 2, "#2a2420");
+      drawText("SCHOOL", x + w / 2, y + 15, 1, "#2a2420", "center", null);
+      fill(x, h + y - 4, w, 2, cd);
+      fill(x + 6, y + h - 5, 10, 6, "#1a1616"); fill(x + w - 16, y + h - 5, 10, 6, "#1a1616");
+      fill(x + 9, y + h - 3, 4, 2, "#5a5a60"); fill(x + w - 13, y + h - 3, 4, 2, "#5a5a60");
+      for (let k = 0; k < 9; k++) {
+        const hh = hash2(s.seed, k);
+        fill(x + Math.floor(hh * (w - 5)), y + 2 + Math.floor(hash2(s.seed, k + 9) * (h - 6)), 3, 2, k & 1 ? PAL.rust : PAL.rustDk);
+      }
+    },
+    crate(s, x, y) {
+      fill(x, y, 12, 12, PAL.wood);
+      fill(x, y, 12, 1, PAL.woodHi); fill(x, y + 11, 12, 1, PAL.woodSh);
+      fill(x, y, 1, 12, PAL.woodSh); fill(x + 11, y, 1, 12, PAL.woodSh);
+      for (let k = 1; k < 11; k++) { fill(x + k, y + k, 1, 1, PAL.woodSh); fill(x + 11 - k, y + k, 1, 1, PAL.woodSh); }
+    },
+    barrel(s, x, y) {
+      const blink = s.fused && (frameId >> 1) & 1;
+      fill(x, y + 1, 10, 12, blink ? "#ffffff" : "#b02a20");
+      fill(x + 1, y, 8, 1, "#d84a3a");
+      fill(x, y + 3, 10, 1, "#6a1410"); fill(x, y + 9, 10, 1, "#6a1410");
+      fill(x + 1, y + 1, 1, 11, "#e06050");
+      fill(x + 8, y + 1, 2, 12, "#7a1a14");
+      fill(x + 4, y + 5, 2, 3, "#ffd040"); fill(x + 3, y + 6, 4, 1, "#ffd040");
+    },
+    ledge(s, x, y) {
+      const P = GPAL[s.bi || 0];
+      fill(x, y, s.w, 2, P.crust);
+      fill(x, y + 2, s.w, 5, P.base);
+      fill(x + s.w - 3, y + 2, 3, 5, P.ledgeSh);
+      fill(x, y + 2, 1, 5, P.rockHi);
+      for (let k = 0; k < s.w; k += 3) {
+        const d = 1 + Math.floor(hash2(s.seed || 0, k) * 5);
+        fill(x + k, y + 7, 2, d, k % 2 ? P.band1 : P.ledgeSh);
+      }
+    },
+    plank(s, x, y) {
+      const j = s.timer > 0 && !s.falling ? Math.round(rand(-1, 1)) : 0;
+      fill(x + j, y, 11, 4, "#8a6a40");
+      fill(x + j, y, 11, 1, "#a88456");
+      fill(x + j, y + 3, 11, 1, PAL.woodSh);
+      fill(x + j + 2, y + 1, 1, 1, "#3a2a1a"); fill(x + j + 8, y + 1, 1, 1, "#3a2a1a");
+    },
+    walk(s, x, y) {
+      fill(x, y, s.w, 3, PAL.wood);
+      fill(x, y, s.w, 1, PAL.woodHi);
+      for (let k = 0; k < s.w; k += 6) fill(x + k, y, 1, 3, PAL.woodSh);
+      fill(x, y - 6, s.w, 1, PAL.woodSh);
+      for (let k = 0; k <= s.w - 1; k += 10) fill(x + k, y - 6, 1, 6, PAL.woodSh);
+    },
+    tank(s, x, y) {
+      fill(x, y + 2, s.w, s.h - 2, "#7a5634");
+      for (let k = 2; k < s.w; k += 4) fill(x + k, y + 3, 1, s.h - 3, "#5e4026");
+      fill(x, y + 7, s.w, 1, PAL.metal); fill(x, y + s.h - 6, s.w, 1, PAL.metal);
+      fill(x - 1, y, s.w + 2, 3, "#5a3e26"); fill(x - 1, y, s.w + 2, 1, "#8a6a44");
+      fill(x + 1, y + 3, 1, s.h - 3, "#9a7650");
+      drawText("WATER", x + s.w / 2, y + 12, 1, "#e8d8b0", "center", null);
+    },
+  };
+
+  const SALOON_SIGNS = ["SALOON", "HOTEL", "BANK", "JAIL", "BAR", "INN"];
+  function drawBuilding(s, x, y) {
+    const w = s.w, h = s.h + 6, sd = s.seed, bh = s.h;
+    if (s.style === "brick") {
+      fill(x, y, w, h, PAL.brick);
       ctx.fillStyle = PAL.brickSh;
-      ctx.fillRect(sx, top, b.w, 3);
+      for (let r = 4; r < h; r += 4) {
+        ctx.fillRect(x, y + r, w, 1);
+        for (let c = ((r / 4) % 2) * 4; c < w; c += 8) ctx.fillRect(x + c, y + r - 3, 1, 3);
+      }
+      fill(x + w - 4, y, 4, h, "rgba(20,8,8,0.35)");
+      windows(s, x, y, 5, 10, 7, 11, 4, 6, PAL.brickWin, "#4a2626", "#8a5050");
+      const dx = x + 4 + (sd % Math.max(1, w - 16));
+      fill(dx - 1, y + bh - 13, 9, 13, "#3a1c1c"); fill(dx, y + bh - 12, 7, 12, "#1a0e0c");
+      fill(x - 1, y, w + 2, 2, "#8a4a44"); fill(x - 1, y + 2, w + 2, 1, PAL.brickSh);
+      crack(s, x, y, "#2a1414");
+    } else if (s.style === "adobe") {
+      fill(x, y + 1, w, h - 1, "#c4844e");
+      fill(x + 1, y, w - 2, 1, "#c4844e");
+      fill(x + 1, y + 1, w - 2, 1, "#dca068");
+      fill(x + w - 3, y + 1, 3, h - 1, "#9a6038");
+      for (let k = 0; k < 14; k++) fill(x + Math.floor(hash2(sd, k) * (w - 2)), y + 3 + Math.floor(hash2(sd, k + 40) * (bh - 4)), 1, 1, "#a86a3e");
+      for (let vx = x + 4; vx < x + w - 5; vx += 9) { fill(vx, y + 4, 3, 2, "#4a2e1a"); fill(vx, y + 4, 3, 1, "#6a4428"); }
+      windows(s, x, y, 6, 14, 9, 14, 5, 5, "#24140a", "#6a4428", "#e0b07a");
+      const dx = x + 4 + (sd % Math.max(1, w - 16));
+      fill(dx, y + bh - 13, 8, 13, "#2a160c"); fill(dx + 1, y + bh - 14, 6, 1, "#2a160c");
+      fill(dx - 1, y + bh - 15, 10, 1, "#6a4428");
+    } else if (s.style === "saloon") {
+      fill(x, y, w, h, "#7a5634");
+      for (let k = 0; k < w; k += 4) fill(x + k, y, 1, h, "#5e4026");
+      fill(x + w - 3, y, 3, h, "#4e3420");
+      fill(x - 1, y, w + 2, 2, "#4e3420"); fill(x - 1, y, w + 2, 1, "#9a7448");
+      const text = w >= 34 ? SALOON_SIGNS[sd % SALOON_SIGNS.length] : "BAR";
+      const tw = text.length * 4 - 1 + 4;
+      fill(Math.round(x + w / 2 - tw / 2) - 1, y + 4, tw + 2, 9, "#2a1a10");
+      fill(Math.round(x + w / 2 - tw / 2), y + 5, tw, 7, "#c8a050");
+      drawText(text, x + w / 2, y + 6, 1, "#3a1a0a", "center", null);
+      if (bh > 34) windows(s, x, y + 10, 6, 12, 10, 40, 4, 5, "#1a0e08", "#3a2414", "#9a7448");
+      fill(x - 2, y + bh - 18, w + 4, 2, PAL.woodSh); fill(x - 2, y + bh - 18, w + 4, 1, "#9a7448");
+      fill(x, y + bh - 16, 2, 16, PAL.woodSh); fill(x + w - 2, y + bh - 16, 2, 16, PAL.woodSh);
+      const cx = Math.round(x + w / 2);
+      fill(cx - 4, y + bh - 13, 8, 13, "#1a0e08");
+      fill(cx - 4, y + bh - 10, 3, 6, "#9a7448"); fill(cx + 1, y + bh - 10, 3, 6, "#9a7448");
+    } else if (s.style === "shack") {
+      for (let k = 0; k < w; k += 2) fill(x + k, y, 2, h, k % 4 ? "#6a6866" : "#8a8886");
+      for (let k = 0; k < 7; k++) fill(x + Math.floor(hash2(sd, k) * (w - 6)), y + 2 + Math.floor(hash2(sd, k + 20) * (bh - 6)), 4 + (k % 3), 3 + (k % 2) * 2, k & 1 ? PAL.rust : "#a05a30");
+      fill(x - 2, y, w + 4, 2, "#4a4846"); fill(x - 2, y, w + 4, 1, "#9a9896");
+      fill(x + w - 3, y, 3, h, "rgba(0,0,0,0.25)");
+      const dx = x + 4 + (sd % Math.max(1, w - 16));
+      fill(dx, y + bh - 12, 7, 12, "#2a2624"); fill(dx + 5, y + bh - 6, 1, 1, PAL.gold);
+      if (w > 30) { fill(x + w - 14, y + 6, 7, 6, "#1a1a1e"); fill(x + w - 14, y + 8, 7, 1, PAL.woodSh); }
+    } else {
+      // concrete
+      fill(x, y, w, h, "#6e6862");
+      fill(x + w - 4, y, 4, h, "#524c48");
+      fill(x, y, 2, h, "#847c76");
+      for (let r = 13; r < bh; r += 14) fill(x, y + r, w, 1, "#524c48");
+      for (let r = 4; r < bh - 6; r += 14) {
+        for (let c = 4; c < w - 7; c += 7) {
+          const hh = hash2(sd + c, r);
+          if (hh < 0.15) continue;
+          fill(x + c, y + r, 4, 6, "#1c1a1c");
+          if (hh > 0.85 && isNight()) { fill(x + c, y + r, 4, 6, "#ffcf6a"); lights.push({ x: x + c + 2, y: y + r + 3, r: 14, i: 0.5 }); }
+          else if (hh > 0.75) fill(x + c, y + r, 4, 2, "#3a3a44");
+        }
+      }
+      fill(x + 3, y - 4, 1, 4, "#6a3a24"); fill(x + w - 7, y - 3, 1, 3, "#6a3a24"); fill(x + w - 8, y - 3, 1, 1, "#6a3a24");
+      fill(x - 1, y, w + 2, 2, "#8a827a");
+      crack(s, x, y, "#3a3430");
+    }
+  }
+  function windows(s, x, y, x0, dxStep, y0, dyStep, ww, wh, dark, frame, sill) {
+    const bh = s.h;
+    for (let wy = y + y0; wy < y + bh - 14; wy += dyStep) {
+      for (let wx = x + x0; wx < x + s.w - ww - 3; wx += dxStep) {
+        const hh = hash2(s.seed + (wx - x), wy - y);
+        fill(wx - 1, wy - 1, ww + 2, wh + 2, frame);
+        fill(wx, wy, ww, wh, dark);
+        fill(wx - 1, wy + wh, ww + 2, 1, sill);
+        if (hh < 0.25) { fill(wx - 1, wy + 1, ww + 2, 1, PAL.wood); fill(wx - 1, wy + 3, ww + 2, 1, PAL.woodSh); }
+        else if (hh > 0.8 && isNight()) { fill(wx, wy, ww, wh, "#ffcf6a"); lights.push({ x: wx + ww / 2, y: wy + wh / 2, r: 14, i: 0.5 }); }
+      }
+    }
+  }
+  function crack(s, x, y, c) {
+    let cx = x + 3 + (s.seed % Math.max(1, s.w - 8)), cy = y + 2;
+    ctx.fillStyle = c;
+    for (let k = 0; k < 9; k++) { ctx.fillRect(cx, cy, 1, 2); cx += hash2(s.seed, k) < 0.5 ? -1 : 1; cy += 2; }
+  }
+
+  function drawPoles() {
+    const x0 = camR - 300, x1 = camR + W + 300;
+    let prev = null;
+    for (const p of world.poles) {
+      if (p.x < x0 || p.x > x1) { prev = p; continue; }
+      const x = p.x - camR, top = p.y - p.h;
+      if (prev) {
+        const px = prev.x - camR, ptop = prev.y - prev.h;
+        if (p.x - prev.x < 300) {
+          ctx.fillStyle = "#2a2018";
+          for (const off of [-6, 6]) {
+            for (let sx = px; sx <= x; sx += 2) {
+              const t = (sx - px) / (x - px);
+              ctx.fillRect(sx + off, Math.round(lerp(ptop + 3, top + 3, t) + 10 * 4 * t * (1 - t)), 2, 1);
+            }
+          }
+        } else {
+          ctx.fillStyle = "#2a2018";
+          for (let k = 0; k < 14; k++) ctx.fillRect(px + 6 + k, ptop + 3 + k * k * 0.12, 1, 1);
+        }
+      }
+      fill(x - 1, top, 3, p.h, "#4a3424");
+      fill(x - 1, top, 1, p.h, "#6a4c34");
+      fill(x - 7, top + 3, 15, 2, "#4a3424");
+      fill(x - 7, top + 2, 1, 1, "#8aa0b0"); fill(x + 7, top + 2, 1, 1, "#8aa0b0");
+      prev = p;
+    }
+  }
+
+  const SIGN_TEXTS = ["DANGER", "KEEP OUT", "NO WATER", "TURN BACK", "GO WEST", "HELP", "MILE 13", "NO EXIT"];
+  const DECOR_DRAW = {
+    cactus(x, y, o) {
+      const r = hash1(o.seed), h = 14 + Math.floor(r * 14), top = y - h;
+      fill(x - 2, top + 1, 4, h, PAL.cactus); fill(x - 1, top, 2, 1, PAL.cactus);
+      fill(x - 1, top + 1, 1, h - 1, PAL.cactusHi);
+      fill(x + 1, top + 2, 1, h - 2, PAL.cactusSh);
+      if (h > 16) {
+        const ay = top + Math.floor(h * 0.45);
+        fill(x - 5, ay, 3, 2, PAL.cactus); fill(x - 6, ay - 6, 2, 8, PAL.cactus); fill(x - 6, ay - 6, 1, 7, PAL.cactusHi);
+      }
+      if (r > 0.4) {
+        const ay = top + Math.floor(h * 0.3);
+        fill(x + 2, ay + 2, 3, 2, PAL.cactus); fill(x + 4, ay - 3, 2, 7, PAL.cactus); fill(x + 5, ay - 2, 1, 6, PAL.cactusSh);
+      }
+      fill(x - 3, top + 5, 1, 1, "#d8e8a0"); fill(x + 2, top + 9, 1, 1, "#d8e8a0"); fill(x - 3, top + 13, 1, 1, "#d8e8a0");
+      if (r < 0.25) fill(x - 1, top - 1, 2, 1, "#e85a8a");
+    },
+    deadTree(x, y, o) {
+      const h = 16 + Math.floor(hash1(o.seed) * 12), c = "#3e2a1c";
+      fill(x - 1, y - h, 2, h, c);
+      for (let k = 0; k < 6; k++) { fill(x - 2 - k, y - h * 0.6 - k, 1, 1, c); fill(x + 1 + k, y - h * 0.75 - k, 1, 1, c); }
+      for (let k = 0; k < 4; k++) { fill(x - 1 - k, y - h - k, 1, 1, c); fill(x + 4 + k, y - h * 0.75 - 6 - (k >> 1), 1, 1, c); }
+    },
+    skull(x, y) {
+      fill(x - 3, y - 4, 6, 3, PAL.bone); fill(x - 2, y - 1, 4, 1, PAL.bone);
+      fill(x - 3, y - 2, 6, 1, PAL.boneSh);
+      fill(x - 5, y - 5, 2, 1, PAL.bone); fill(x - 6, y - 7, 1, 2, PAL.bone);
+      fill(x + 3, y - 5, 2, 1, PAL.bone); fill(x + 5, y - 7, 1, 2, PAL.bone);
+      fill(x - 2, y - 3, 1, 1, "#2a1a10"); fill(x + 1, y - 3, 1, 1, "#2a1a10");
+    },
+    skullpost(x, y) {
+      fill(x, y - 18, 1, 18, PAL.woodSh);
+      DECOR_DRAW.skull(x, y - 16);
+    },
+    rock(x, y, o) {
+      const P = GPAL[o.bi];
+      const w = 6 + Math.floor(hash1(o.seed) * 10), h = 3 + Math.floor(hash1(o.seed + 1) * 5);
+      const l = x - (w >> 1);
+      fill(l + 1, y - h, w - 2, 1, P.rockHi);
+      fill(l, y - h + 1, w, h, P.band1);
+      fill(l + 1, y - h + 1, w - 3, 1, P.top);
+      fill(l + w - 2, y - h + 1, 2, h, P.deep);
+    },
+    tuft(x, y, o) {
+      const c = BIOMES[o.bi].tuft;
+      for (let k = 0; k < 5; k++) {
+        const hh = 2 + Math.floor(hash2(o.seed, k) * 4);
+        fill(x - 4 + k * 2, y - hh, 1, hh, c[k & 1]);
+      }
+    },
+    tire(x, y) {
+      fill(x - 4, y - 7, 8, 7, "#1e1a1a"); fill(x - 3, y - 8, 6, 1, "#1e1a1a");
+      fill(x - 2, y - 5, 4, 3, "#3a2a20");
+      fill(x - 3, y - 8, 6, 1, "#3a3434");
+    },
+    sign(x, y, o) {
+      const text = o.text || SIGN_TEXTS[o.seed % SIGN_TEXTS.length];
+      const pw = text.length * 4 + 5, l = Math.round(x - pw / 2);
+      fill(x - 1, y - 16, 2, 16, PAL.woodSh);
+      fill(l, y - 23, pw, 9, PAL.wood);
+      fill(l, y - 23, pw, 1, PAL.woodHi);
+      fill(l, y - 15, pw, 1, PAL.woodSh);
+      drawText(text, x, y - 21, 1, "#2a1a0e", "center", null);
+    },
+    campfire(x, y, o) {
+      fill(x - 7, y - 2, 2, 2, "#6a6a6a"); fill(x + 5, y - 2, 2, 2, "#6a6a6a");
+      fill(x - 5, y - 2, 10, 2, "#5a3a22"); fill(x - 3, y - 3, 6, 1, "#3a2414");
+      const f = ((frameId >> 3) + o.seed) % 3;
+      const flame = () => {
+        fill(x - 3, y - 5, 6, 3, PAL.fire3);
+        fill(x - 2, y - 8 - f, 4, 4, PAL.fire2);
+        fill(x - 1, y - 10 - (f === 1 ? 1 : 0), 2, 3, PAL.fire1);
+        fill(x + (f - 1) * 2, y - 12 - f, 1, 2, PAL.fire2);
+      };
+      flame();
+      lights.push({ x, y: y - 6, r: 40 + Math.sin(time * 9 + o.seed) * 3, i: 0.95 });
+      if (Math.random() < 0.04) addParticle(x + camR + rand(-1, 1), y - 12, rand(-0.1, 0.2), -0.4, 1.2, "#5a5050", 2, -0.005);
+    },
+    bones(x, y) {
+      fill(x - 7, y - 6, 14, 1, PAL.bone);
+      for (let k = 0; k < 5; k++) fill(x - 6 + k * 3, y - 5 + (k & 1), 1, 5 - (k & 1), PAL.bone);
+      fill(x + 7, y - 7, 3, 3, PAL.bone);
+    },
+    crystal(x, y) {
+      fill(x - 1, y - 10, 2, 10, "#f4f8ff"); fill(x - 1, y - 11, 1, 1, "#ffffff");
+      fill(x - 4, y - 6, 2, 6, "#dce8f4"); fill(x + 2, y - 7, 2, 7, "#c8d8ec");
+      fill(x, y - 9, 1, 8, "#c8d8ec");
+    },
+    rubble(x, y) {
+      fill(x - 7, y - 5, 6, 5, "#7a7470"); fill(x - 2, y - 8, 7, 8, "#8a847e");
+      fill(x - 2, y - 8, 7, 1, "#a8a29a"); fill(x + 3, y - 7, 2, 7, "#5e5854");
+      fill(x + 5, y - 3, 4, 3, "#6e6862");
+      fill(x + 1, y - 13, 1, 5, "#6a3a24"); fill(x + 2, y - 14, 2, 1, "#6a3a24");
+    },
+    lamp(x, y, o) {
+      fill(x, y - 34, 2, 34, "#3a3a40"); fill(x - 6, y - 34, 8, 2, "#3a3a40");
+      fill(x - 8, y - 33, 4, 2, "#2a2a2e");
+      if (hash1(o.seed) > 0.35 && Math.sin(time * 13 + o.seed) > -0.85) {
+        if (isNight()) fill(x - 8, y - 31, 4, 1, "#ffe8a0");
+        lights.push({ x: x - 6, y: y - 26, r: 34, i: 0.8 });
+      }
+    },
+    barrelRust(x, y) {
+      fill(x - 4, y - 11, 8, 11, "#6a4a30");
+      fill(x - 4, y - 9, 8, 1, "#4a3020"); fill(x - 4, y - 4, 8, 1, "#4a3020");
+      fill(x - 3, y - 11, 1, 11, "#8a6a44"); fill(x + 1, y - 7, 2, 2, PAL.rust);
+    },
+    grave(x, y, o) {
+      const P = GPAL[o.bi];
+      fill(x - 6, y - 2, 12, 2, P.band1); fill(x - 4, y - 3, 8, 1, P.band1);
+      fill(x - 1, y - 14, 2, 12, PAL.wood); fill(x - 4, y - 11, 8, 2, PAL.wood);
+      fill(x - 1, y - 14, 1, 12, PAL.woodHi);
+    },
+    post(x, y) {
+      fill(x - 2, y - 16, 4, 18, PAL.wood);
+      fill(x - 2, y - 16, 1, 18, PAL.woodHi); fill(x + 1, y - 16, 1, 18, PAL.woodSh);
+      fill(x - 3, y - 17, 6, 1, PAL.woodSh);
+    },
+    scorch(x, y) {
+      fill(x - 10, y, 20, 2, "rgba(20,10,5,0.45)");
+      fill(x - 6, y - 1, 12, 1, "rgba(20,10,5,0.35)");
+    },
+  };
+
+  function drawDecor() {
+    drawPoles();
+    const x0 = camR - 60, x1 = camR + W + 60;
+    for (const o of world.decor) {
+      if (o.x < x0 || o.x > x1) continue;
+      DECOR_DRAW[o.kind](o.x - camR, o.y, o);
+    }
+  }
+
+  function drawTumbleweeds() {
+    for (const t of world.tumbleweeds) {
+      const x = Math.round(t.x) - camR, y = Math.round(t.y);
+      ctx.fillStyle = "#8a6a3a";
+      for (let k = 0; k < 10; k++) {
+        const a = t.rot + (k / 10) * Math.PI * 2;
+        ctx.fillRect(x + Math.round(Math.cos(a) * 5), y + Math.round(Math.sin(a) * 5), 1, 1);
+      }
+      ctx.fillStyle = "#6a4a24";
+      for (let k = 0; k < 3; k++) {
+        const a = t.rot * 1.3 + k * 1.05;
+        for (let r = -4; r <= 4; r += 2) ctx.fillRect(x + Math.round(Math.cos(a) * r), y + Math.round(Math.sin(a) * r), 1, 1);
+      }
+    }
+  }
+
+  // =========================================================================
+  // Rendering: pickups, player, enemies, projectiles, fx
+  // =========================================================================
+  const POWER_GLYPH = { rapid: "R", spread: "3", shield: "S" };
+  function drawPickups() {
+    for (const pk of world.pickups) {
+      if (pk.taken) continue;
+      const x = Math.round(pk.x) - camR;
+      if (x < -10 || x > W + 10) continue;
+      const y = Math.round(pk.y + Math.sin(time * 3 + pk.t) * 2);
+      if (pk.kind === "nugget") {
+        const draw = () => {
+          fill(x - 3, y - 2, 6, 5, PAL.goldDk);
+          fill(x - 2, y - 2, 4, 4, PAL.gold);
+          fill(x - 1, y - 1, 2, 2, PAL.goldHi);
+          fill(x - 1, y + 2, 3, 1, PAL.goldDk);
+          if ((frameId + Math.floor(pk.t * 10)) % 50 < 6) { fill(x + 3, y - 5, 1, 3, "#ffffff"); fill(x + 2, y - 4, 3, 1, "#ffffff"); }
+        };
+        draw();
+        lights.push({ x, y, r: 10, i: 0.5 });
+      } else {
+        const c = POWER_COLORS[pk.kind];
+        const draw = () => {
+          fill(x - 5, y - 5, 10, 10, "#1a1410");
+          fill(x - 4, y - 4, 8, 8, c);
+          fill(x - 4, y - 4, 3, 1, "#ffffff");
+          drawText(POWER_GLYPH[pk.kind], x - 1, y - 2, 1, "#1a1410", "left", null);
+        };
+        draw();
+        lights.push({ x, y, r: 18, i: 0.7 });
+      }
     }
   }
 
   function drawPlayer() {
-    // ---- Death / tumble animation ----------------------------------------
-    if (player.dying || player.dead) {
-      drawPlayerDead();
-      return;
-    }
-
-    const px = Math.round(player.x - camera);
-    const py = Math.round(player.y);
+    if (player.dying || player.dead) { drawPlayerDead(); return; }
+    const p = player;
+    const px = Math.round(p.x) - camR;
+    const py = Math.round(p.y);
+    if (p.invuln > 0 && ((frameId >> 2) & 1)) ctx.globalAlpha = 0.35;
     ctx.save();
-    ctx.translate(px + player.w / 2, py);
-    if (player.facing < 0) ctx.scale(-1, 1);
-    ctx.translate(-player.w / 2, 0);
+    ctx.translate(px + p.w / 2, py);
+    if (p.facing < 0) ctx.scale(-1, 1);
+    ctx.translate(-p.w / 2, 0);
 
-    const w = player.w, h = player.h;
-    const moving = player.onGround && Math.abs(player.vx) > 0.15;
-    const air = !player.onGround;
-    // 4-frame walk cycle
-    const frame = moving ? Math.floor(player.walkFrame) % 4 : 0;
+    const w = p.w, h = p.h;
+    const moving = p.onGround && Math.abs(p.vx) > 0.15;
+    const air = !p.onGround;
+    const frame = moving ? Math.floor(p.walkFrame) % 4 : 0;
 
-    // --- Legs: animated stride with pants + booted feet --------------------
-    // Each leg = {top, len, toe} for pants, boots extend a bit forward.
     let legA, legB;
-    if (air) {
-      legA = { top: h - 9, len: 7, toe: 1 };
-      legB = { top: h - 6, len: 5, toe: -1 };
-    } else if (frame === 0) {
-      legA = { top: h - 8, len: 8, toe: 2 };
-      legB = { top: h - 6, len: 6, toe: -1 };
-    } else if (frame === 1) {
-      legA = { top: h - 7, len: 7, toe: 1 };
-      legB = { top: h - 7, len: 7, toe: 1 };
-    } else if (frame === 2) {
-      legA = { top: h - 6, len: 6, toe: -1 };
-      legB = { top: h - 8, len: 8, toe: 2 };
-    } else {
-      legA = { top: h - 7, len: 7, toe: 1 };
-      legB = { top: h - 7, len: 7, toe: 1 };
-    }
+    if (air) { legA = { top: h - 9, len: 7, toe: 1 }; legB = { top: h - 6, len: 5, toe: -1 }; }
+    else if (frame === 0) { legA = { top: h - 8, len: 8, toe: 2 }; legB = { top: h - 6, len: 6, toe: -1 }; }
+    else if (frame === 1) { legA = { top: h - 7, len: 7, toe: 1 }; legB = { top: h - 7, len: 7, toe: 1 }; }
+    else if (frame === 2) { legA = { top: h - 6, len: 6, toe: -1 }; legB = { top: h - 8, len: 8, toe: 2 }; }
+    else { legA = { top: h - 7, len: 7, toe: 1 }; legB = { top: h - 7, len: 7, toe: 1 }; }
     drawLeg(3, legA);
     drawLeg(9, legB);
 
-    // --- Torso: shirt under an open vest -----------------------------------
-    // Shirt base
-    ctx.fillStyle = PAL.shirt;
-    ctx.fillRect(3, 7, w - 6, h - 13);
-    ctx.fillStyle = PAL.shirtSh;
-    ctx.fillRect(3, 7, 1, h - 13);             // shirt side shade
-    // Vest front panel (leaves shirt showing down the middle)
-    ctx.fillStyle = PAL.vest;
-    ctx.fillRect(3, 7, 3, h - 13);            // left vest
-    ctx.fillRect(w - 6, 7, 3, h - 13);        // right vest
-    ctx.fillStyle = PAL.vestSh;
-    ctx.fillRect(3, 7, 1, h - 13);
-    ctx.fillRect(w - 6, 7, 1, h - 13);
-    // Collar
-    ctx.fillStyle = PAL.shirtSh;
-    ctx.fillRect(4, 6, w - 8, 2);
-    // Belt with gold buckle
-    ctx.fillStyle = PAL.hatSh;
-    ctx.fillRect(3, h - 9, w - 6, 2);
-    ctx.fillStyle = PAL.gold;
-    ctx.fillRect(7, h - 9, 3, 2);
-    ctx.fillStyle = "#fff0c0";
-    ctx.fillRect(7, h - 9, 1, 1);
+    // Torso: shirt under an open vest
+    fill(3, 7, w - 6, h - 13, PAL.shirt);
+    fill(3, 7, 1, h - 13, PAL.shirtSh);
+    fill(3, 7, 3, h - 13, PAL.vest);
+    fill(w - 6, 7, 3, h - 13, PAL.vest);
+    fill(3, 7, 1, h - 13, PAL.vestSh);
+    fill(w - 6, 7, 1, h - 13, PAL.vestSh);
+    fill(5, 8, 1, 1, PAL.gold); // sheriff-star glint on the vest
+    fill(4, 6, w - 8, 2, PAL.shirtSh);
+    fill(3, h - 9, w - 6, 2, PAL.hatSh);
+    fill(7, h - 9, 3, 2, PAL.gold);
+    fill(7, h - 9, 1, 1, "#fff0c0");
 
-    // --- Back arm (behind torso) -------------------------------------------
-    ctx.fillStyle = PAL.shirtSh;
-    ctx.fillRect(2, 9, 3, 5);
-    ctx.fillStyle = PAL.skin;
-    ctx.fillRect(2, 13, 3, 2);
+    // Back arm
+    fill(2, 9, 3, 5, PAL.shirtSh);
+    fill(2, 13, 3, 2, PAL.skin);
 
-    // --- Head --------------------------------------------------------------
-    ctx.fillStyle = PAL.skin;
-    ctx.fillRect(4, 0, w - 8, 8);
-    ctx.fillStyle = PAL.skinSh;
-    ctx.fillRect(4, 5, w - 8, 3);            // jaw shade
-    // Bandana across the jaw with a little knot
-    ctx.fillStyle = PAL.hatBand;
-    ctx.fillRect(4, 5, w - 8, 2);
-    ctx.fillRect(3, 5, 1, 3);
-    ctx.fillStyle = "#5a1010";
-    ctx.fillRect(3, 7, 1, 2);
-    // Eye + brow
-    ctx.fillStyle = "#1a1a1a";
-    ctx.fillRect(9, 3, 2, 2);
-    ctx.fillStyle = PAL.skinSh;
-    ctx.fillRect(8, 2, 4, 1);
+    // Head
+    fill(4, 0, w - 8, 8, PAL.skin);
+    fill(4, 5, w - 8, 3, PAL.skinSh);
+    fill(4, 5, w - 8, 2, PAL.hatBand);
+    fill(3, 5, 1, 3, PAL.hatBand);
+    fill(3, 7, 1, 2, "#5a1010");
+    fill(9, 3, 2, 2, "#1a1a1a");
+    fill(10, 3, 1, 1, "#f0f0f0");
+    fill(8, 2, 4, 1, PAL.skinSh);
 
-    // --- Front arm + laser pistol (raises while shooting) -------------------
-    const shoot = player.muzzle > 0;
+    // Front arm + laser pistol
+    const shoot = p.muzzle > 0;
     const armY = shoot ? 9 : 11;
-    // upper arm
-    ctx.fillStyle = PAL.shirt;
-    ctx.fillRect(w - 6, armY, 5, 4);
-    ctx.fillStyle = PAL.skin;               // hand
-    ctx.fillRect(w - 3, armY + 1, 3, 3);
-    // pistol: grip + body + barrel
-    ctx.fillStyle = PAL.gun;
-    ctx.fillRect(w - 4, armY + 1, 6, 3);
-    ctx.fillStyle = PAL.gunHi;
-    ctx.fillRect(w + 1, armY + 2, 3, 1);     // barrel highlight
-    ctx.fillStyle = "#1a1a1a";
-    ctx.fillRect(w - 5, armY + 3, 2, 2);     // grip
+    fill(w - 6, armY, 5, 4, PAL.shirt);
+    fill(w - 3, armY + 1, 3, 3, PAL.skin);
+    fill(w - 4, armY + 1, 6, 3, PAL.gun);
+    fill(w + 1, armY + 2, 3, 1, p.power ? POWER_COLORS[p.power.kind] : PAL.gunHi);
+    fill(w - 5, armY + 3, 2, 2, "#1a1a1a");
     if (shoot) {
-      // Muzzle flash: star burst + smoke
-      ctx.fillStyle = PAL.sun;
-      ctx.fillRect(w + 4, armY + 1, 4, 2);
-      ctx.fillStyle = PAL.bullet;
-      ctx.fillRect(w + 6, armY - 1, 2, 6);
-      ctx.fillStyle = PAL.sunHi;
-      ctx.fillRect(w + 5, armY + 1, 2, 2);
+      fill(w + 4, armY + 1, 4, 2, PAL.sun);
+      fill(w + 6, armY - 1, 2, 6, PAL.bullet);
+      fill(w + 5, armY + 1, 2, 2, PAL.sunHi);
     }
 
-    // --- Cowboy hat (brim, crown, band) ------------------------------------
-    ctx.fillStyle = PAL.hat;
-    ctx.fillRect(1, 1, w - 2, 2);           // brim
-    ctx.fillRect(4, -4, w - 8, 5);          // crown
-    ctx.fillStyle = PAL.hatSh;
-    ctx.fillRect(4, -1, w - 8, 1);          // brim shadow
-    ctx.fillRect(4, 0, 1, 4);               // crown side shade
-    ctx.fillStyle = PAL.hatBand;
-    ctx.fillRect(4, 0, w - 8, 1);           // hat band
-
+    // Cowboy hat
+    fill(1, 1, w - 2, 2, PAL.hat);
+    fill(4, -4, w - 8, 5, PAL.hat);
+    fill(5, -4, w - 10, 1, "#5e3e22");
+    fill(4, -1, w - 8, 1, PAL.hatSh);
+    fill(4, 0, 1, 4, PAL.hatSh);
+    fill(4, 0, w - 8, 1, PAL.hatBand);
     ctx.restore();
+    ctx.globalAlpha = 1;
+
+    if (p.shield) {
+      const cx = px + 8, cy = py + 10;
+      ctx.fillStyle = "#80ffb0";
+      for (let k = 0; k < 24; k++) {
+        const a = (k / 24) * Math.PI * 2 + time * 1.5;
+        if ((k + (frameId >> 3)) % 3 === 0) continue;
+        ctx.fillRect(cx + Math.round(Math.cos(a) * 15), cy + Math.round(Math.sin(a) * 15), 1, 1);
+      }
+    }
   }
 
-  // Helper: draw one booted leg given its x column and pose
   function drawLeg(x, leg) {
-    // pants
-    ctx.fillStyle = PAL.pants;
-    ctx.fillRect(x, leg.top, 4, leg.len);
-    ctx.fillStyle = PAL.pantsSh;
-    ctx.fillRect(x, leg.top, 1, leg.len);
-    // boot shaft
-    ctx.fillStyle = PAL.boot;
-    ctx.fillRect(x, leg.top + leg.len - 3, 4, 3);
-    // boot toe + sole (toe direction depends on stride)
-    ctx.fillStyle = PAL.boot;
+    fill(x, leg.top, 4, leg.len, PAL.pants);
+    fill(x, leg.top, 1, leg.len, PAL.pantsSh);
+    fill(x, leg.top + leg.len - 3, 4, 3, PAL.boot);
     const toeDir = leg.toe >= 0 ? 1 : -1;
-    ctx.fillRect(x + (toeDir > 0 ? 2 : -1), leg.top + leg.len - 2, 5, 2);
-    ctx.fillStyle = PAL.bootHi;
-    ctx.fillRect(x, leg.top + leg.len - 1, 4, 1);
+    fill(x + (toeDir > 0 ? 2 : -1), leg.top + leg.len - 2, 5, 2, PAL.boot);
+    fill(x, leg.top + leg.len - 1, 4, 1, PAL.bootHi);
   }
 
-  // Player death: body tumbles, hat flies off and bounces.
   function drawPlayerDead() {
-    // Flying hat
+    const p = player;
     ctx.save();
-    const hx = Math.round(player.hatX - camera);
-    const hy = Math.round(player.hatY);
-    ctx.translate(hx, hy);
-    ctx.rotate(player.deathRot * 0.7);
-    ctx.fillStyle = PAL.hat;
-    ctx.fillRect(-5, 0, 11, 2);
-    ctx.fillRect(-2, -5, 7, 5);
-    ctx.fillStyle = PAL.hatSh;
-    ctx.fillRect(-2, -1, 7, 1);
-    ctx.fillStyle = PAL.hatBand;
-    ctx.fillRect(-2, -1, 7, 1);
+    ctx.translate(Math.round(p.hatX) - camR, Math.round(p.hatY));
+    ctx.rotate(p.deathRot * 0.7);
+    fill(-5, 0, 11, 2, PAL.hat);
+    fill(-2, -5, 7, 5, PAL.hat);
+    fill(-2, -1, 7, 1, PAL.hatBand);
     ctx.restore();
 
-    // Tumbling body
-    const px = Math.round(player.x - camera);
-    const py = Math.round(player.y);
     ctx.save();
-    ctx.translate(px + player.w / 2, py + player.h / 2);
-    ctx.rotate(player.deathRot);
-    ctx.translate(-player.w / 2, -player.h / 2);
-    const w = player.w, h = player.h;
-    // splayed legs
-    ctx.fillStyle = PAL.pants;
-    ctx.fillRect(3, h - 8, 4, 8);
-    ctx.fillRect(9, h - 6, 4, 6);
-    ctx.fillStyle = PAL.boot;
-    ctx.fillRect(3, h - 2, 5, 2);
-    ctx.fillRect(10, h - 2, 5, 2);
-    // torso (vest + shirt)
-    ctx.fillStyle = PAL.vest;
-    ctx.fillRect(2, 8, w - 4, h - 14);
-    ctx.fillStyle = PAL.shirt;
-    ctx.fillRect(6, 8, w - 12, h - 14);
-    ctx.fillStyle = PAL.gold;
-    ctx.fillRect(7, h - 9, 3, 2);
-    // limp arms
-    ctx.fillStyle = PAL.shirt;
-    ctx.fillRect(1, 9, 3, 6);
-    ctx.fillRect(w - 4, 9, 3, 6);
-    // head (no hat), face down a touch
-    ctx.fillStyle = PAL.skin;
-    ctx.fillRect(4, 0, w - 8, 8);
-    ctx.fillStyle = PAL.hatBand;
-    ctx.fillRect(4, 5, w - 8, 2);
-    // X eyes (dead)
+    ctx.translate(Math.round(p.x) - camR + p.w / 2, Math.round(p.y) + p.h / 2);
+    ctx.rotate(p.deathRot);
+    ctx.translate(-p.w / 2, -p.h / 2);
+    const w = p.w, h = p.h;
+    fill(3, h - 8, 4, 8, PAL.pants); fill(9, h - 6, 4, 6, PAL.pants);
+    fill(3, h - 2, 5, 2, PAL.boot); fill(10, h - 2, 5, 2, PAL.boot);
+    fill(2, 8, w - 4, h - 14, PAL.vest);
+    fill(6, 8, w - 12, h - 14, PAL.shirt);
+    fill(7, h - 9, 3, 2, PAL.gold);
+    fill(1, 9, 3, 6, PAL.shirt); fill(w - 4, 9, 3, 6, PAL.shirt);
+    fill(4, 0, w - 8, 8, PAL.skin);
+    fill(4, 5, w - 8, 2, PAL.hatBand);
     ctx.fillStyle = "#1a1a1a";
     ctx.fillRect(5, 3, 1, 1); ctx.fillRect(6, 4, 1, 1);
     ctx.fillRect(9, 3, 1, 1); ctx.fillRect(10, 4, 1, 1);
     ctx.restore();
   }
 
-  function drawEnemies() {
+  const EYE_COLORS = { walker: PAL.sun, runner: "#ff4030", spitter: "#b0ff40", giant: "#ff7020" };
+  function drawEnemies(eyesOnly) {
     for (const e of world.enemies) {
-      const px = Math.round(e.x - camera);
-      const py = Math.round(e.y);
-      ctx.save();
-      ctx.globalAlpha = e.dead ? Math.max(0, e.fade) : 1;
-
-      // Zombie walks with a shambling 2-frame bob while alive.
-      if (!e.dead) e.bob += 0.1;
-      const w = e.w, h = e.h;
-      const bob = e.dead ? 0 : Math.sin(e.bob) * 1.5;
-      const step = Math.floor(e.bob / Math.PI) % 2;
-
-      // Death collapse: sink and rotate the body over.
-      const sink = e.dead ? Math.min(1, e.collapse) * 6 : 0;
-      const rot = e.dead ? Math.min(1, e.collapse) * (Math.PI / 2) * (e.facing > 0 ? 1 : -1) : 0;
-
-      ctx.translate(px + w / 2, py + h / 2 + sink);
-      if (rot) ctx.rotate(rot);
-      ctx.translate(-w / 2, -h / 2);
-
-      const yy = Math.round(bob);
-      const dead = e.dead;
-
-      // --- Legs (shambling stride), one shredded --------------------------
-      if (step === 0) {
-        drawZombieLeg(4, h, 6, e, true);
-        drawZombieLeg(w - 7, h, 4, e, e.ripLeg);
-      } else {
-        drawZombieLeg(4, h, 4, e, e.ripLeg);
-        drawZombieLeg(w - 7, h, 6, e, true);
-      }
-
-      // --- Torso: ragged shirt over exposed ribs --------------------------
-      // Base tattered shirt
-      ctx.fillStyle = e.shirt;
-      ctx.fillRect(3, 6 + yy, w - 6, h - 12);
-      ctx.fillStyle = e.shirtSh;
-      ctx.fillRect(3, 6 + yy, 1, h - 12);
-      // Rips in the shirt exposing ribs underneath
-      ctx.fillStyle = e.cloth;
-      ctx.fillRect(3, 6 + yy, 2, h - 12);
-      ctx.fillRect(w - 5, 6 + yy, 2, h - 12);
-      // Exposed ribcage through the torn middle
-      ctx.fillStyle = PAL.zRibs;
-      ctx.fillRect(7, 9 + yy, w - 14, 1);
-      ctx.fillRect(7, 11 + yy, w - 14, 1);
-      ctx.fillRect(7, 13 + yy, w - 14, 1);
-      ctx.fillStyle = PAL.grime;
-      ctx.fillRect(7, 10 + yy, w - 14, 1);
-      // Rips / holes as gaps
-      if (dead) {
-        ctx.fillStyle = PAL.bloodDk;
-        ctx.fillRect(6, 8 + yy, 2, 3);
-        ctx.fillRect(w - 8, 12 + yy, 2, 4);
-      }
-      // Torn bottom hem (jagged)
-      ctx.fillStyle = e.shirt;
-      ctx.fillRect(3, h - 6 + yy, 2, 2);
-      ctx.fillRect(6, h - 5 + yy, 2, 1);
-      ctx.fillRect(9, h - 6 + yy, 2, 2);
-      ctx.fillRect(w - 4, h - 5 + yy, 2, 1);
-
-      // --- Head: half-skull / grime --------------------------------------
-      ctx.fillStyle = e.skinTone;
-      ctx.fillRect(4, yy, w - 8, 8);
-      ctx.fillStyle = PAL.zSkinSh;
-      ctx.fillRect(4, yy + 5, w - 8, 3);        // jaw shade
-      // Sunken eyes
-      ctx.fillStyle = PAL.grime;
-      ctx.fillRect(5, yy + 2, 3, 3);
-      ctx.fillRect(w - 8, yy + 2, 3, 3);
-      // Glowing eye pupils (when alive)
-      if (!dead) {
-        ctx.fillStyle = PAL.sun;
-        ctx.fillRect(6, yy + 3, 1, 1);
-        ctx.fillRect(w - 7, yy + 3, 1, 1);
-      }
-      // Gash / teeth
-      ctx.fillStyle = PAL.blood;
-      ctx.fillRect(6, yy + 6, w - 12, 1);
-      ctx.fillStyle = "#d8c8b0";
-      ctx.fillRect(7, yy + 6, 1, 1);
-      ctx.fillRect(9, yy + 6, 1, 1);
-      // exposed bone patch on the skull
-      ctx.fillStyle = "#c8b8a0";
-      ctx.fillRect(4, yy, 2, 3);
-
-      // --- Arms: one shredded to a bare limb ------------------------------
-      if (step === 0) {
-        drawZombieArm(-1, 8 + yy, 9, e, e.ripArm, true);   // front arm out
-        drawZombieArm(w - 2, 10 + yy, 8, e, false, false);  // back arm
-      } else {
-        drawZombieArm(-1, 10 + yy, 8, e, e.ripArm, false);
-        drawZombieArm(w - 2, 8 + yy, 9, e, false, true);
-      }
-
-      // --- Blood drips + grime stains -------------------------------------
-      ctx.fillStyle = PAL.blood;
-      ctx.fillRect(7, 6 + yy, 2, 3 + (dead ? 4 : 1));
-      ctx.fillStyle = PAL.bloodDk;
-      ctx.fillRect(7, 9 + yy, 1, 2);
-      // grime splotches on the legs
-      ctx.fillStyle = "rgba(20,12,6,0.4)";
-      ctx.fillRect(4, h - 4, 2, 2);
-      ctx.fillRect(w - 6, h - 5, 2, 2);
-
-      ctx.restore();
+      if (e.x - camR > W + 40 || e.x + e.w - camR < -40) continue;
+      if (eyesOnly && (e.dead || e.rise < 0.5)) continue;
+      if (e.type === "buzzard") drawBuzzard(e, eyesOnly);
+      else drawZombie(e, eyesOnly);
     }
-    ctx.globalAlpha = 1;
   }
 
-  // A shambling zombie leg; if `shredded`, the pant leg is torn off.
+  function drawZombie(e, eyesOnly) {
+    const sc = e.type === "giant" ? 3 : 1;
+    const px = Math.round(e.x) - camR, py = Math.round(e.y);
+    const riseOff = e.rise < 1 ? Math.round((1 - Math.max(0, e.rise)) * (e.h + 2)) : 0;
+    ctx.save();
+    if (riseOff > 0) { ctx.beginPath(); ctx.rect(px - 16, 0, e.w + 32, py + e.h); ctx.clip(); }
+    if (!eyesOnly) {
+      ctx.globalAlpha = e.dead ? Math.max(0, e.fade) : 1;
+      if (e.flash > 0) ctx.filter = "brightness(4)";
+    }
+    const sink = e.dead ? Math.min(1, e.collapse) * 6 * sc : 0;
+    const rot = e.dead ? Math.min(1, e.collapse) * (Math.PI / 2) * e.fallDir : 0;
+    ctx.translate(px + e.w / 2, py + e.h / 2 + sink + riseOff + (e.sink || 0));
+    if (rot) ctx.rotate(rot);
+    ctx.scale((e.facing > 0 ? -1 : 1) * sc, sc);
+    let lean = 0;
+    if (e.type === "runner") lean = e.lunge > 0 ? -0.3 : -0.14;
+    if (e.type === "spitter") lean = -0.2;
+    if (lean && !e.dead) ctx.rotate(lean);
+    ctx.translate(-8, -12);
+    drawZombieBody(e, 16, 24, eyesOnly);
+    ctx.restore();
+
+    // Giant health pips
+    if (!eyesOnly && e.type === "giant" && !e.dead && e.hp < e.maxHp) {
+      const bw = 30, bx = px + e.w / 2 - bw / 2, by = py - 7;
+      fill(bx - 1, by - 1, bw + 2, 4, "#1a0a0a");
+      fill(bx, by, Math.round(bw * e.hp / e.maxHp), 2, "#e04030");
+    }
+  }
+
+  function drawZombieBody(e, w, h, eyesOnly) {
+    const dead = e.dead;
+    const bob = dead ? 0 : Math.sin(e.bob) * 1.5;
+    const step = Math.floor(e.bob / Math.PI) % 2;
+    const yy = Math.round(bob);
+    if (eyesOnly) {
+      fill(6, yy + 3, 1, 1, EYE_COLORS[e.type]);
+      fill(w - 7, yy + 3, 1, 1, EYE_COLORS[e.type]);
+      return;
+    }
+    // Spitter's acid sac sits behind the body
+    if (e.type === "spitter") {
+      const pulse = Math.round(Math.sin(e.t * 6));
+      fill(w - 5, 4 + yy, 7, 8 + pulse, PAL.acidDk);
+      fill(w - 4, 5 + yy, 5, 6 + pulse, PAL.acid);
+      fill(w - 3, 5 + yy, 2, 2, PAL.acidHi);
+    }
+    // Legs
+    if (step === 0) { drawZombieLeg(4, h, 6, e, true); drawZombieLeg(w - 7, h, 4, e, e.ripLeg); }
+    else { drawZombieLeg(4, h, 4, e, e.ripLeg); drawZombieLeg(w - 7, h, 6, e, true); }
+    // Torso
+    fill(3, 6 + yy, w - 6, h - 12, e.shirt);
+    fill(3, 6 + yy, 1, h - 12, e.shirtSh);
+    fill(3, 6 + yy, 2, h - 12, e.cloth);
+    fill(w - 5, 6 + yy, 2, h - 12, e.cloth);
+    fill(7, 9 + yy, w - 14, 1, PAL.zRibs);
+    fill(7, 11 + yy, w - 14, 1, PAL.zRibs);
+    fill(7, 13 + yy, w - 14, 1, PAL.zRibs);
+    fill(7, 10 + yy, w - 14, 1, PAL.grime);
+    if (dead) { fill(6, 8 + yy, 2, 3, PAL.bloodDk); fill(w - 8, 12 + yy, 2, 4, PAL.bloodDk); }
+    fill(3, h - 6 + yy, 2, 2, e.shirt); fill(6, h - 5 + yy, 2, 1, e.shirt);
+    fill(9, h - 6 + yy, 2, 2, e.shirt); fill(w - 4, h - 5 + yy, 2, 1, e.shirt);
+    if (e.type === "giant") {
+      fill(4, 6 + yy, 2, 9, e.cloth); fill(w - 6, 6 + yy, 2, 9, e.cloth);
+      fill(4, 14 + yy, w - 8, 3, e.cloth); fill(5, 7 + yy, 1, 1, PAL.metalHi); fill(w - 6, 7 + yy, 1, 1, PAL.metalHi);
+    }
+    // Head
+    fill(4, yy, w - 8, 8, e.skinTone);
+    fill(4, yy + 5, w - 8, 3, PAL.zSkinSh);
+    fill(5, yy + 2, 3, 3, PAL.grime);
+    fill(w - 8, yy + 2, 3, 3, PAL.grime);
+    if (!dead) { fill(6, yy + 3, 1, 1, EYE_COLORS[e.type]); fill(w - 7, yy + 3, 1, 1, EYE_COLORS[e.type]); }
+    if (e.type === "spitter" && e.spitAnim > 0) {
+      fill(5, yy + 6, w - 10, 2, PAL.grime); fill(6, yy + 7, 2, 1, PAL.acid);
+    } else {
+      fill(6, yy + 6, w - 12, 1, PAL.blood);
+      fill(7, yy + 6, 1, 1, "#d8c8b0"); fill(9, yy + 6, 1, 1, "#d8c8b0");
+    }
+    if (e.type === "spitter") fill(6, yy + 8, 1, 2 + (Math.floor(e.t * 4) % 2), PAL.acid);
+    if (e.type === "runner") { fill(5, yy - 1, 2, 1, "#2a2a1a"); fill(9, yy - 1, 1, 1, "#2a2a1a"); }
+    if (e.type === "giant") { fill(4, yy + 7, w - 8, 2, PAL.zSkinSh); fill(5, yy + 7, 1, 1, "#d8c8b0"); fill(w - 6, yy + 7, 1, 1, "#d8c8b0"); }
+    fill(4, yy, 2, 3, "#c8b8a0");
+    // Arms
+    if (step === 0) { drawZombieArm(-1, 8 + yy, 9, e, e.ripArm); drawZombieArm(w - 2, 10 + yy, 8, e, false); }
+    else { drawZombieArm(-1, 10 + yy, 8, e, e.ripArm); drawZombieArm(w - 2, 8 + yy, 9, e, false); }
+    fill(7, 6 + yy, 2, 3 + (dead ? 4 : 1), PAL.blood);
+    fill(7, 9 + yy, 1, 2, PAL.bloodDk);
+    fill(4, h - 4, 2, 2, "rgba(20,12,6,0.4)");
+    fill(w - 6, h - 5, 2, 2, "rgba(20,12,6,0.4)");
+  }
+
   function drawZombieLeg(x, h, len, e, shredded) {
     if (shredded) {
-      // bare, exposed leg
-      ctx.fillStyle = e.skinTone;
-      ctx.fillRect(x, h - len, 3, len);
-      ctx.fillStyle = PAL.zSkinSh;
-      ctx.fillRect(x, h - len, 1, len);
-      // tattered pant remnant on top
-      ctx.fillStyle = e.cloth;
-      ctx.fillRect(x, h - len, 3, 3);
-      ctx.fillStyle = e.clothSh;
-      ctx.fillRect(x, h - len, 3, 1);
+      fill(x, h - len, 3, len, e.skinTone);
+      fill(x, h - len, 1, len, PAL.zSkinSh);
+      fill(x, h - len, 3, 3, e.cloth);
+      fill(x, h - len, 3, 1, e.clothSh);
     } else {
-      ctx.fillStyle = e.cloth;
-      ctx.fillRect(x, h - len, 3, len);
-      ctx.fillStyle = e.clothSh;
-      ctx.fillRect(x, h - len, 1, len);
+      fill(x, h - len, 3, len, e.cloth);
+      fill(x, h - len, 1, len, e.clothSh);
     }
-    // boot / bare foot
-    ctx.fillStyle = PAL.grime;
-    ctx.fillRect(x, h - 1, 4, 1);
+    fill(x, h - 1, 4, 1, PAL.grime);
   }
 
-  // A zombie arm; if `shredded`, it's a bare dangling limb with exposed rib.
-  function drawZombieArm(x, y, len, e, shredded, front) {
+  function drawZombieArm(x, y, len, e, shredded) {
     if (shredded) {
-      ctx.fillStyle = e.skinTone;
-      ctx.fillRect(x, y, 3, len);
-      ctx.fillStyle = PAL.zSkinSh;
-      ctx.fillRect(x, y, 1, len);
-      // dangling torn fabric at the top
-      ctx.fillStyle = e.cloth;
-      ctx.fillRect(x - 1, y, 4, 2);
-      // exposed rib / spine
-      ctx.fillStyle = PAL.zRibs;
-      ctx.fillRect(x + 1, y + 2, 1, len - 3);
-      // bare hand
-      ctx.fillStyle = e.skinTone;
-      ctx.fillRect(x, y + len - 1, 3, 2);
+      fill(x, y, 3, len, e.skinTone);
+      fill(x, y, 1, len, PAL.zSkinSh);
+      fill(x - 1, y, 4, 2, e.cloth);
+      fill(x + 1, y + 2, 1, len - 3, PAL.zRibs);
+      fill(x, y + len - 1, 3, 2, e.skinTone);
     } else {
-      ctx.fillStyle = e.shirt;
-      ctx.fillRect(x, y, 3, len);
-      ctx.fillStyle = e.shirtSh;
-      ctx.fillRect(x, y, 1, len);
-      // tattered cuff
-      ctx.fillStyle = e.shirt;
-      ctx.fillRect(x, y + len - 1, 3, 1);
+      fill(x, y, 3, len, e.shirt);
+      fill(x, y, 1, len, e.shirtSh);
+      fill(x, y + len - 1, 3, 1, e.shirt);
     }
+  }
+
+  function drawBuzzard(e, eyesOnly) {
+    const px = Math.round(e.x) - camR, py = Math.round(e.y);
+    ctx.save();
+    if (!eyesOnly) {
+      ctx.globalAlpha = e.dead ? Math.max(0, e.fade) : 1;
+      if (e.flash > 0) ctx.filter = "brightness(4)";
+    }
+    ctx.translate(px + 8, py + 5);
+    if (e.facing > 0) ctx.scale(-1, 1);
+    if (e.state === "dive" && !e.dead) ctx.rotate(-0.4);
+    if (e.dead) ctx.rotate(e.t * 8);
+    if (eyesOnly) { fill(-7, -3, 1, 1, "#ff4030"); ctx.restore(); return; }
+    const up = Math.sin(e.flap) > 0;
+    fill(-4, -2, 10, 5, "#3a2a22");
+    fill(-2, 3, 7, 1, "#2a1e18");
+    fill(6, -1, 3, 3, "#2a1e18");
+    if (up) { fill(-2, -7, 8, 5, "#4a3628"); fill(0, -9, 6, 2, "#3a2a22"); fill(1, -10, 3, 1, "#3a2a22"); }
+    else { fill(-3, 1, 9, 2, "#4a3628"); fill(-1, 3, 7, 3, "#3a2a22"); }
+    fill(-5, -2, 2, 3, "#c8c0b0");
+    fill(-8, -3, 3, 3, "#c88a7a");
+    fill(-10, -2, 2, 1, "#e8c060"); fill(-10, -1, 1, 1, "#e8c060");
+    fill(-7, -3, 1, 1, e.dead ? "#1a1a1a" : "#ff4030");
+    ctx.restore();
   }
 
   function drawBullets() {
     for (const b of world.bullets) {
-      const px = Math.round(b.x - camera);
-      ctx.fillStyle = PAL.bullet;
-      ctx.fillRect(px - 3, b.y - 1, 6, 2);
-      ctx.fillStyle = PAL.sun;
-      ctx.fillRect(px - 5, b.y, 3, 1);
+      const px = Math.round(b.x) - camR, py = Math.round(b.y);
+      const dir = Math.sign(b.vx) || 1;
+      fill(px - 4, py - 1, 8, 2, PAL.bullet);
+      fill(px - 4 - dir * 4, py, 4, 1, PAL.sun);
+      fill(px - 3, py - 2, 6, 1, "rgba(255,230,120,0.45)");
+      fill(px - 3, py + 1, 6, 1, "rgba(255,230,120,0.45)");
+    }
+  }
+
+  function drawGlobs() {
+    for (const g of world.globs) {
+      const x = Math.round(g.x) - camR, y = Math.round(g.y);
+      fill(x - 2, y - 2, 5, 5, PAL.acidDk);
+      fill(x - 1, y - 2, 3, 4, PAL.acid);
+      fill(x - 1, y - 1, 1, 1, PAL.acidHi);
     }
   }
 
   function drawParticles() {
     for (const p of world.particles) {
-      ctx.globalAlpha = Math.max(0, p.life * 2);
-      ctx.fillStyle = p.color;
-      ctx.fillRect(Math.round(p.x - camera), Math.round(p.y), 2, 2);
+      ctx.globalAlpha = Math.max(0, Math.min(1, (p.life / p.max) * 2));
+      fill(Math.round(p.x) - camR, Math.round(p.y), p.size, p.size, p.color);
     }
     ctx.globalAlpha = 1;
   }
 
-  function drawHUD() {
-    ctx.font = "10px 'Courier New', monospace";
-    ctx.fillStyle = PAL.hudBg;
-    ctx.fillRect(4, 4, 152, 26);
-    ctx.fillStyle = PAL.hud;
-    ctx.fillText("SCORE " + pad(score, 6), 10, 18);
-    ctx.fillText("METERS " + Math.floor(maxMeters), 10, 30);
+  function drawExplosions() {
+    for (const ex of world.explosions) {
+      const x = Math.round(ex.x) - camR, y = Math.round(ex.y);
+      const r = 6 + ex.t * 110;
+      if (ex.t < 0.12) pixelDisc(x, y, Math.round(14 + ex.t * 120), ex.t < 0.05 ? "#ffffff" : PAL.fire2);
+      ctx.fillStyle = ex.t < 0.2 ? PAL.fire2 : PAL.fire3;
+      const n = Math.max(12, Math.round(r));
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2;
+        ctx.fillRect(x + Math.round(Math.cos(a) * r), y + Math.round(Math.sin(a) * r * 0.7), 2, 2);
+      }
+    }
   }
 
-  function pad(n, len) { n = "" + n; while (n.length < len) n = "0" + n; return n; }
+  // =========================================================================
+  // Night lighting: shade the foreground, punch holes for light sources
+  // =========================================================================
+  function applyLighting(tod) {
+    const [r, g, b, a] = tod.shade;
+    if (a < 0.01) return;
+    lightCtx.globalCompositeOperation = "source-over";
+    lightCtx.clearRect(0, 0, W, H);
+    lightCtx.fillStyle = "rgba(" + (r | 0) + "," + (g | 0) + "," + (b | 0) + "," + a.toFixed(3) + ")";
+    lightCtx.fillRect(0, 0, W, H);
+    if (a > 0.15) {
+      lightCtx.globalCompositeOperation = "destination-out";
+      for (const L of lights) {
+        const gr = lightCtx.createRadialGradient(L.x, L.y, 0, L.x, L.y, L.r);
+        const i = L.i;
+        gr.addColorStop(0, "rgba(0,0,0," + i + ")");
+        gr.addColorStop(0.5, "rgba(0,0,0," + i + ")");
+        gr.addColorStop(0.5, "rgba(0,0,0," + i * 0.6 + ")");
+        gr.addColorStop(0.78, "rgba(0,0,0," + i * 0.6 + ")");
+        gr.addColorStop(0.78, "rgba(0,0,0," + i * 0.28 + ")");
+        gr.addColorStop(1, "rgba(0,0,0,0)");
+        lightCtx.fillStyle = gr;
+        lightCtx.fillRect(L.x - L.r, L.y - L.r, L.r * 2, L.r * 2);
+      }
+    }
+    fgCtx.globalCompositeOperation = "source-atop";
+    fgCtx.drawImage(lightCv, 0, 0);
+    fgCtx.globalCompositeOperation = "source-over";
+  }
+
+  function collectDynamicLights() {
+    const p = player;
+    if (!p.dead) lights.push({ x: Math.round(p.x) - camR + 8, y: Math.round(p.y) + 10, r: 70, i: 0.95 });
+    if (p.muzzle > 0) lights.push({ x: Math.round(p.x) - camR + 8 + p.facing * 14, y: Math.round(p.y) + 11, r: 46, i: 1 });
+    for (const b of world.bullets) lights.push({ x: Math.round(b.x) - camR, y: Math.round(b.y), r: 18, i: 0.9 });
+    for (const g of world.globs) lights.push({ x: Math.round(g.x) - camR, y: Math.round(g.y), r: 12, i: 0.7 });
+    for (const ex of world.explosions) lights.push({ x: Math.round(ex.x) - camR, y: Math.round(ex.y), r: 100 * (1 - ex.t * 1.6), i: 1 });
+  }
+
+  function drawEmissive() {
+    drawEnemies(true);
+    drawBullets();
+    drawGlobs();
+  }
+
+  // =========================================================================
+  // HUD + text
+  // =========================================================================
+  function textWidth(str, s) { return str.length * 4 * s - s; }
+  function glyphs(str, x, y, s) {
+    for (let i = 0; i < str.length; i++) {
+      const c = FONT[str[i]];
+      if (!c) continue;
+      for (let k = 0; k < c.length; k += 2) ctx.fillRect(x + i * 4 * s + c[k] * s, y + c[k + 1] * s, s, s);
+    }
+  }
+  function drawText(str, x, y, s, color, align, shadow) {
+    s = s || 1;
+    str = String(str).toUpperCase();
+    const w = textWidth(str, s);
+    if (align === "center") x -= Math.floor(w / 2);
+    else if (align === "right") x -= w;
+    x = Math.round(x); y = Math.round(y);
+    if (shadow !== null) { ctx.fillStyle = shadow || "#000000"; glyphs(str, x + Math.min(s, 2), y + Math.min(s, 2), s); }
+    ctx.fillStyle = color || PAL.hud;
+    glyphs(str, x, y, s);
+  }
+
+  function panel(x, y, w, h) {
+    fill(x, y, w, h, PAL.hudBg);
+    fill(x, y, w, 1, "rgba(242,217,138,0.35)");
+    fill(x, y + h - 1, w, 1, "rgba(0,0,0,0.6)");
+    fill(x, y, 1, h, "rgba(242,217,138,0.2)");
+    fill(x + w - 1, y, 1, h, "rgba(0,0,0,0.6)");
+  }
+  function coinIcon(x, y) {
+    fill(x, y + 1, 7, 5, PAL.goldDk); fill(x + 1, y, 5, 7, PAL.goldDk);
+    fill(x + 1, y + 1, 5, 5, PAL.gold);
+    fill(x + 2, y + 1, 2, 1, PAL.goldHi); fill(x + 3, y + 2, 1, 3, PAL.goldDk);
+  }
+  function skullIcon(x, y) {
+    fill(x + 1, y, 4, 1, PAL.bone); fill(x, y + 1, 6, 3, PAL.bone); fill(x + 1, y + 4, 4, 1, PAL.bone);
+    fill(x + 1, y + 2, 1, 1, "#1a1410"); fill(x + 4, y + 2, 1, 1, "#1a1410");
+  }
+
+  function drawHUD(tod) {
+    // Left: score, distance, kills
+    panel(4, 4, 110, 28);
+    drawText("SCORE", 9, 8, 1, PAL.hudDim, "left", null);
+    drawText(pad(score, 6), 9, 15, 2, PAL.hud);
+    drawText(Math.floor(maxMeters) + "M", 108, 8, 1, PAL.hud, "right");
+    skullIcon(84, 17);
+    drawText("X" + kills, 108, 18, 1, PAL.bone, "right");
+
+    // Middle: wallet + break-even meter
+    panel(118, 4, 108, 28);
+    coinIcon(123, 10);
+    drawText("" + wallet, 133, 9, 2, PAL.goldHi);
+    if (game.state === "play" || game.state === "dying") {
+      if (!run.brokeEven) {
+        drawText(run.earned + "/" + ENTRY_FEE, 221, 9, 1, PAL.hudDim, "right", null);
+        fill(123, 23, 98, 5, "#1a1410");
+        fill(124, 24, Math.round(96 * Math.min(1, run.earned / ENTRY_FEE)), 3, PAL.gold);
+      } else {
+        drawText("PROFIT", 221, 9, 1, "#90ff90", "right", null);
+        drawText("+" + (run.earned - ENTRY_FEE), 221, 21, 1, "#90ff90", "right");
+      }
+    }
+
+    // Right: zone, time of day, power-ups
+    panel(W - 112, 4, 108, 28);
+    const bi = biomeAtX(camera + W / 3);
+    drawText(BIOMES[bi].name, W - 9, 8, 1, PAL.hud, "right");
+    drawText("ZONE " + (Math.floor((camera + W / 3) / BIOME_LEN) + 1), W - 9, 16, 1, PAL.hudDim, "right", null);
+    if (tod.sun > 0.5) { fill(W - 106, 8, 5, 5, PAL.sun); fill(W - 105, 7, 3, 7, PAL.sun); fill(W - 107, 9, 7, 3, PAL.sun); }
+    else { fill(W - 106, 8, 5, 5, "#e8e4d0"); fill(W - 104, 7, 4, 5, "rgba(8,6,18,1)"); }
+    let ix = W - 106;
+    if (player.power) {
+      const c = POWER_COLORS[player.power.kind];
+      fill(ix, 20, 7, 7, c);
+      drawText(POWER_GLYPH[player.power.kind], ix + 2, 21, 1, "#1a1410", "left", null);
+      fill(ix + 10, 22, 40, 3, "#1a1410");
+      fill(ix + 10, 22, Math.round(40 * player.power.t / player.power.max), 3, c);
+      ix += 54;
+    }
+    if (player.shield) {
+      fill(ix, 20, 7, 7, POWER_COLORS.shield);
+      drawText("S", ix + 2, 21, 1, "#1a1410", "left", null);
+    }
+  }
+
+  function drawBanner() {
+    const b = world.banner;
+    if (!b) return;
+    const a = Math.min(1, b.t / 0.5, (3.2 - b.t) / 0.3);
+    ctx.globalAlpha = clamp(a, 0, 1);
+    const y = 62;
+    drawText(b.sub, W / 2, y - 10, 1, PAL.hudDim, "center");
+    drawText(b.title, W / 2, y, 3, b.color || PAL.hud, "center", "#2a1408");
+    const tw = textWidth(b.title, 3);
+    fill(W / 2 - tw / 2 - 30, y + 7, 22, 1, b.color || PAL.hud);
+    fill(W / 2 + tw / 2 + 8, y + 7, 22, 1, b.color || PAL.hud);
+    ctx.globalAlpha = 1;
+  }
+
+  function drawPopups() {
+    for (const pp of world.popups) {
+      ctx.globalAlpha = clamp(1.4 - pp.t * 1.3, 0, 1);
+      drawText(pp.text, Math.round(pp.x) - camR, Math.round(pp.y - pp.t * 18), 1, pp.color, "center");
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawTitle() {
+    fill(0, 0, W, H, "rgba(8,4,12,0.45)");
+    fill(0, 52, W, 108, "rgba(8,4,12,0.55)");
+    drawText("WASTELAND", W / 2, 62, 4, PAL.sun, "center", "#5a1a10");
+    drawText("RUNNER", W / 2, 86, 4, PAL.fire3, "center", "#3a0a08");
+    coinIcon(W / 2 - 60, 117);
+    drawText("WALLET " + wallet + " COINS", W / 2 - 50, 118, 1, PAL.goldHi);
+    const broke = wallet < ENTRY_FEE;
+    const blink = (frameId >> 5) & 1;
+    if (broke) drawText("OUT OF COINS - FREE TOP-UP TO " + ENTRY_FEE, W / 2, 130, 1, "#ff9a6a", "center");
+    if (blink) drawText((isTouch ? "TAP START" : "PRESS ANY KEY") + " - PAY " + ENTRY_FEE + " COINS TO RIDE", W / 2, 142, 1, PAL.hud, "center");
+    drawText("+1 COIN PER ZOMBIE  +1 COIN PER SECOND ALIVE", W / 2, 172, 1, PAL.hudDim, "center");
+    if (!isTouch) drawText("ARROWS/WASD MOVE + JUMP   SPACE SHOOT   P PAUSE", W / 2, 184, 1, PAL.hudDim, "center");
+    else drawText("D-PAD MOVE + JUMP   A JUMP   B SHOOT", W / 2, 184, 1, PAL.hudDim, "center");
+  }
 
   function drawDeath() {
-    ctx.fillStyle = "rgba(20,0,0,0.45)";
-    ctx.fillRect(0, 0, W, H);
-    ctx.font = "18px 'Courier New', monospace";
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#ff3030";
-    ctx.fillText("Defeated", W / 2, H / 2 - 8);
-    ctx.font = "10px 'Courier New', monospace";
-    ctx.fillStyle = "#ffb0b0";
-    ctx.fillText("press [R] to restart", W / 2, H / 2 + 12);
-    ctx.fillText("final score " + pad(score, 6), W / 2, H / 2 + 28);
-    ctx.textAlign = "left";
+    const a = Math.min(1, game.deathT * 2);
+    fill(0, 0, W, H, "rgba(30,0,0," + (0.5 * a).toFixed(2) + ")");
+    ctx.globalAlpha = a;
+    drawText("DEFEATED", W / 2, 58, 4, "#ff3030", "center", "#3a0000");
+    drawText(game.cause, W / 2, 86, 1, "#ffb0b0", "center");
+    drawText("FINAL SCORE " + pad(score, 6) + "   BEST " + pad(best, 6), W / 2, 104, 1, PAL.hud, "center");
+    const net = run.earned - ENTRY_FEE;
+    drawText("RUN EARNINGS +" + run.earned + "   NET " + (net >= 0 ? "+" : "") + net, W / 2, 118, 1, net >= 0 ? "#90ff90" : "#ff9a6a", "center");
+    coinIcon(W / 2 - 44, 129);
+    drawText("WALLET " + wallet, W / 2 - 34, 130, 1, PAL.goldHi);
+    if ((frameId >> 5) & 1) drawText(isTouch ? "TAP START TO PAY " + ENTRY_FEE + " AND RIDE AGAIN" : "PRESS [R] TO PAY " + ENTRY_FEE + " AND RIDE AGAIN", W / 2, 152, 1, "#ffb0b0", "center");
+    ctx.globalAlpha = 1;
   }
 
-  // Subtle CRT scanlines for the retro feel
-  function drawScanlines() {
-    ctx.fillStyle = PAL.scan;
-    for (let y = 0; y < H; y += 2) ctx.fillRect(0, y, W, 1);
+  function buildScanlines() {
+    scanCtx.clearRect(0, 0, W, H);
+    scanCtx.fillStyle = "rgba(0,0,0,0.13)";
+    for (let y = 0; y < H; y += 2) scanCtx.fillRect(0, y, W, 1);
+    const g = scanCtx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.62);
+    g.addColorStop(0, "rgba(0,0,0,0)");
+    g.addColorStop(1, "rgba(0,0,0,0.38)");
+    scanCtx.fillStyle = g;
+    scanCtx.fillRect(0, 0, W, H);
+  }
+  buildScanlines();
+
+  // =========================================================================
+  // Frame render
+  // =========================================================================
+  function render() {
+    camR = Math.round(camera);
+    lights.length = 0;
+    renderId++;
+    const tod = getTod((camera + W / 3) / PX_PER_METER);
+    curTod = tod;
+    const sx = shake ? Math.round(rand(-1, 1) * shake) : 0;
+    const sy = shake ? Math.round(rand(-1, 1) * shake) : 0;
+
+    ctx = screenCtx;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    fill(0, 0, W, H, "#000000");
+    ctx.setTransform(1, 0, 0, 1, sx, sy);
+    drawBackground(tod);
+
+    ctx = fgCtx;
+    ctx.clearRect(0, 0, W, H);
+    drawStructuresBehind();
+    drawTerrain();
+    drawSolids();
+    drawDecor();
+    drawPickups();
+    drawEnemies(false);
+    drawPlayer();
+    drawGlobs();
+    drawBullets();
+    drawQuickOverlay();
+    drawTumbleweeds();
+    drawParticles();
+    drawExplosions();
+    collectDynamicLights();
+    applyLighting(tod);
+
+    ctx = screenCtx;
+    ctx.drawImage(fgCv, 0, 0);
+    if (tod.shade[3] > 0.15) drawEmissive();
+    drawPopups();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+    if (game.state !== "title") { drawBanner(); drawHUD(tod); }
+    if (game.state === "title") drawTitle();
+    if (game.state === "dead") drawDeath();
+    if (game.paused) {
+      fill(0, 0, W, H, "rgba(0,0,0,0.45)");
+      drawText("PAUSED", W / 2, H / 2 - 10, 3, PAL.hud, "center");
+      drawText(isTouch ? "START TO RESUME" : "P TO RESUME", W / 2, H / 2 + 12, 1, PAL.hudDim, "center");
+    }
+    if (scanlines) ctx.drawImage(scanCv, 0, 0);
   }
 
-  // ---- Loop ---------------------------------------------------------------
-  function mod(n, m) { return ((n % m) + m) % m; }
-
+  // =========================================================================
+  // Loop
+  // =========================================================================
+  let acc = 0;
   let last = performance.now();
   function loop(now) {
     let dt = (now - last) / 1000;
     last = now;
-    if (dt > 0.05) dt = 0.05; // clamp
-
-    update(dt);
+    if (dt > 0.1) dt = 0.1;
+    acc += dt;
+    let n = 0;
+    while (acc >= STEP && n < 5) { step(); acc -= STEP; n++; }
+    if (n === 5) acc = 0;
     render();
-
-    // clear one-shot pressed keys
-    for (const k in pressed) pressed[k] = false;
-
     requestAnimationFrame(loop);
   }
 
+  window.addEventListener("pagehide", saveWallet);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { saveWallet(); if (game.state === "play") game.paused = true; }
+  });
+
   resetGame();
   requestAnimationFrame(loop);
+
+  // Small debug/test hook (harmless in production).
+  window.__wr = { get state() { return game.state; }, get player() { return player; }, get world() { return world; }, get wallet() { return wallet; }, get run() { return run; }, step, startRun, spawnAt };
 })();
 </script>
 </body>
